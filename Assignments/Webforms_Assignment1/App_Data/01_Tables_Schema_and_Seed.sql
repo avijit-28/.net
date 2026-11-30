@@ -34,18 +34,14 @@ BEGIN
 END
 GO
 
-IF OBJECT_ID('dbo.Roles', 'U') IS NULL
-BEGIN
     CREATE TABLE dbo.Roles (
         RoleId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Roles PRIMARY KEY,
         RoleName     VARCHAR(50)       NOT NULL CONSTRAINT UQ_Roles_RoleName UNIQUE,
         Description  NVARCHAR(255)     NULL
     );
-END
-GO
 
-IF OBJECT_ID('dbo.Users', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.Users (
         UserId              INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Users PRIMARY KEY,
         Username            VARCHAR(80)       NOT NULL CONSTRAINT UQ_Users_Username UNIQUE,
@@ -68,8 +64,7 @@ BEGIN
         CONSTRAINT CK_Users_RegistrationApprovalStatus CHECK (RegistrationApprovalStatus IN ('Approved', 'Pending', 'Rejected')),
         CONSTRAINT CK_Users_RegistrationStatus CHECK (RegistrationStatus IN ('Approved', 'PendingApproval', 'Rejected'))
     );
-END
-GO
+
 
 IF COL_LENGTH('dbo.Users', 'RegistrationApprovalStatus') IS NULL
 BEGIN
@@ -150,8 +145,8 @@ GO
 -- 2. MFA TABLES (TOTP + RECOVERY CODES + ENROLLMENT CHALLENGES)
 -- =================================================================================================
 
-IF OBJECT_ID('dbo.UserMfa', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.UserMfa (
         UserId                INT           NOT NULL CONSTRAINT PK_UserMfa PRIMARY KEY
                                             CONSTRAINT FK_UserMfa_Users FOREIGN KEY REFERENCES dbo.Users(UserId),
@@ -163,11 +158,9 @@ BEGIN
         FailedAttemptCount    INT           NOT NULL CONSTRAINT DF_UserMfa_FailedAttemptCount DEFAULT (0),
         LockedUntilUtc        DATETIME2(3)  NULL
     );
-END
-GO
 
-IF OBJECT_ID('dbo.MfaRecoveryCodes', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.MfaRecoveryCodes (
         RecoveryCodeId  BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MfaRecoveryCodes PRIMARY KEY,
         UserId          INT                  NOT NULL CONSTRAINT FK_MfaRecoveryCodes_Users FOREIGN KEY REFERENCES dbo.Users(UserId),
@@ -176,11 +169,9 @@ BEGIN
         ConsumedAtUtc   DATETIME2(3)         NULL
     );
     CREATE INDEX IX_MfaRecoveryCodes_UserId ON dbo.MfaRecoveryCodes(UserId) INCLUDE (CodeHash, ConsumedAtUtc);
-END
-GO
 
-IF OBJECT_ID('dbo.MfaEnrollmentChallenges', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.MfaEnrollmentChallenges (
         ChallengeId      UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_MfaEnrollmentChallenges PRIMARY KEY,
         UserId           INT              NOT NULL CONSTRAINT FK_MfaEnrollmentChallenges_Users FOREIGN KEY REFERENCES dbo.Users(UserId),
@@ -189,8 +180,7 @@ BEGIN
         ConsumedAtUtc    DATETIME2(3)     NULL
     );
     CREATE INDEX IX_MfaEnrollmentChallenges_UserId ON dbo.MfaEnrollmentChallenges(UserId, ExpiresAtUtc);
-END
-GO
+
 
 -- =================================================================================================
 -- 3. CORE BANKING TABLES (CUSTOMERS, ACCOUNTS, TRANSACTIONS) & SAFE EXTENSIONS
@@ -248,8 +238,7 @@ BEGIN
 END
 GO
 
-IF OBJECT_ID('dbo.Transactions', 'U') IS NULL
-BEGIN
+
     CREATE TABLE dbo.Transactions (
         TxnId            INT            NOT NULL CONSTRAINT PK_Transactions PRIMARY KEY,
         ReferenceNo      VARCHAR(50)    NOT NULL,
@@ -265,15 +254,13 @@ BEGIN
         CONSTRAINT CHK_Transactions_Amount         CHECK (Amount > 0.00),
         CONSTRAINT CHK_Transactions_ApprovalStatus CHECK (ApprovalStatus IN ('Posted', 'Flagged', 'Reversed'))
     );
-END
-GO
+
 
 -- =================================================================================================
 -- 4. DOUBLE-ENTRY LEDGER, APPROVALS, AUDIT & RISK TABLES
 -- =================================================================================================
 
-IF OBJECT_ID('dbo.TransactionHeaders', 'U') IS NULL
-BEGIN
+
     CREATE TABLE dbo.TransactionHeaders (
         TransactionId            BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TransactionHeaders PRIMARY KEY,
         ReferenceNo              VARCHAR(50)          NOT NULL CONSTRAINT UQ_TransactionHeaders_ReferenceNo UNIQUE,
@@ -302,11 +289,9 @@ BEGIN
 
     CREATE INDEX IX_TransactionHeaders_Branch_Created
         ON dbo.TransactionHeaders (BranchId, CreatedAtUtc DESC);
-END
-GO
 
-IF OBJECT_ID('dbo.LedgerEntries', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.LedgerEntries (
         LedgerEntryId  BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LedgerEntries PRIMARY KEY,
         TransactionId  BIGINT               NOT NULL CONSTRAINT FK_LedgerEntries_TransactionHeaders FOREIGN KEY REFERENCES dbo.TransactionHeaders(TransactionId),
@@ -319,11 +304,9 @@ BEGIN
     );
     CREATE INDEX IX_LedgerEntries_TransactionId ON dbo.LedgerEntries(TransactionId);
     CREATE INDEX IX_LedgerEntries_AccountId ON dbo.LedgerEntries(AccountId);
-END
-GO
 
-IF OBJECT_ID('dbo.TransactionApprovals', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.TransactionApprovals (
         ApprovalId     BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TransactionApprovals PRIMARY KEY,
         TransactionId  BIGINT               NOT NULL CONSTRAINT FK_TransactionApprovals_TransactionHeaders FOREIGN KEY REFERENCES dbo.TransactionHeaders(TransactionId),
@@ -332,11 +315,9 @@ BEGIN
         Reason         NVARCHAR(255)        NULL,
         DecidedAtUtc   DATETIME2(3)         NOT NULL CONSTRAINT DF_TransactionApprovals_DecidedAtUtc DEFAULT (SYSUTCDATETIME())
     );
-END
-GO
 
-IF OBJECT_ID('dbo.AuditEvents', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.AuditEvents (
         AuditEventId       BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AuditEvents PRIMARY KEY,
         OccurredAtUtc      DATETIME2(3)         NOT NULL CONSTRAINT DF_AuditEvents_OccurredAtUtc DEFAULT (SYSUTCDATETIME()),
@@ -354,11 +335,9 @@ BEGIN
     );
     CREATE INDEX IX_AuditEvents_OccurredAtUtc ON dbo.AuditEvents(OccurredAtUtc DESC);
     CREATE INDEX IX_AuditEvents_ActionCode ON dbo.AuditEvents(ActionCode, OccurredAtUtc DESC);
-END
-GO
 
-IF OBJECT_ID('dbo.RiskCases', 'U') IS NULL
-BEGIN
+
+
     CREATE TABLE dbo.RiskCases (
         RiskCaseId        BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_RiskCases PRIMARY KEY,
         TransactionId     BIGINT               NOT NULL CONSTRAINT FK_RiskCases_TransactionHeaders FOREIGN KEY REFERENCES dbo.TransactionHeaders(TransactionId),
@@ -370,8 +349,7 @@ BEGIN
         ResolvedAtUtc     DATETIME2(3)         NULL
     );
     CREATE INDEX IX_RiskCases_TransactionId ON dbo.RiskCases(TransactionId);
-END
-GO
+
 
 -- =================================================================================================
 -- 5. SEED BRANCHES, ROLES, PERMISSIONS, ROLE-PERMISSION MAPPINGS, SYSTEM GL & DEMO USERS
