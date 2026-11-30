@@ -109,7 +109,9 @@ namespace Webforms_Assignment1.DAL
                         BranchCode = reader["BranchCode"] != DBNull.Value ? reader["BranchCode"].ToString() : null,
                         BranchName = reader["BranchName"] != DBNull.Value ? reader["BranchName"].ToString() : null,
                         IsActive = Convert.ToBoolean(reader["IsActive"]),
-                        RegistrationApprovalStatus = reader["RegistrationApprovalStatus"] != DBNull.Value ? reader["RegistrationApprovalStatus"].ToString() : "Approved",
+                        RegistrationApprovalStatus = reader["RegistrationStatus"] != DBNull.Value
+                            ? reader["RegistrationStatus"].ToString()
+                            : (reader["RegistrationApprovalStatus"] != DBNull.Value ? reader["RegistrationApprovalStatus"].ToString() : "Approved"),
                         FailedLoginCount = Convert.ToInt32(reader["FailedLoginCount"]),
                         LockedUntilUtc = reader["LockedUntilUtc"] != DBNull.Value ? Convert.ToDateTime(reader["LockedUntilUtc"]) : (DateTime?)null,
                         LastLoginUtc = reader["LastLoginAtUtc"] != DBNull.Value ? Convert.ToDateTime(reader["LastLoginAtUtc"]) : (DateTime?)null,
@@ -364,7 +366,7 @@ namespace Webforms_Assignment1.DAL
             using (var cmd = new SqlCommand("dbo.usp_GetPendingUserRegistrations", conn))
             {
                 cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add(new SqlParameter("@ActorUserId", SqlDbType.Int) { Value = actorUserId });
+                cmd.Parameters.Add(new SqlParameter("@ApproverUserId", SqlDbType.Int) { Value = actorUserId });
 
                 conn.Open();
                 using (var reader = cmd.ExecuteReader())
@@ -377,11 +379,13 @@ namespace Webforms_Assignment1.DAL
                             Username = reader["Username"].ToString(),
                             Email = reader["Email"].ToString(),
                             FullName = reader["FullName"].ToString(),
-                            RoleName = reader["RoleName"].ToString(),
+                            RoleName = reader["RequestedRoleName"] != DBNull.Value ? reader["RequestedRoleName"].ToString() : reader["RoleName"].ToString(),
                             BranchId = reader["BranchId"] != DBNull.Value ? Convert.ToInt32(reader["BranchId"]) : (int?)null,
                             BranchCode = reader["BranchCode"] != DBNull.Value ? reader["BranchCode"].ToString() : null,
                             BranchName = reader["BranchName"] != DBNull.Value ? reader["BranchName"].ToString() : null,
-                            RegistrationApprovalStatus = reader["RegistrationApprovalStatus"].ToString(),
+                            RegistrationApprovalStatus = reader["RegistrationStatus"] != DBNull.Value
+                                ? reader["RegistrationStatus"].ToString()
+                                : reader["RegistrationApprovalStatus"].ToString(),
                             CreatedAtUtc = Convert.ToDateTime(reader["CreatedAtUtc"])
                         });
                     }
