@@ -5,7 +5,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h4 class="fw-bold text-dark mb-1">Two-Factor Authentication (TOTP) Setup</h4>
-                <p class="text-muted small mb-0">Protect your VaultPulse account with an authenticator app and one-time recovery codes.</p>
+                <p class="text-muted small mb-0">Protect your FinShield account with an authenticator app and one-time recovery codes.</p>
             </div>
             <a runat="server" href="~/Security.aspx" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left me-1"></i>Back to Security
