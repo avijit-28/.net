@@ -7,7 +7,7 @@
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                     <div class="card-header bg-dark text-white py-3 px-4 d-flex align-items-center gap-2">
                         <i class="bi bi-shield-exclamation text-warning fs-4"></i>
-                        <h5 class="mb-0 fw-bold">VaultPulse Security &amp; Operations Notice</h5>
+                        <h5 class="mb-0 fw-bold">FinShield Security &amp; Operations Notice</h5>
                     </div>
                     <div class="card-body p-4 text-center">
                         <div class="mb-3">
@@ -35,7 +35,7 @@
                                 <i class="bi bi-speedometer2 me-1"></i>Return to Dashboard
                             </asp:HyperLink>
                             <asp:HyperLink ID="lnkHome" runat="server" NavigateUrl="~/Default.aspx" CssClass="btn btn-outline-secondary px-4">
-                                <i class="bi bi-house me-1"></i>VaultPulse Home
+                                <i class="bi bi-house me-1"></i>FinShield Home
                             </asp:HyperLink>
                         </div>
                     </div>
