@@ -478,5 +478,74 @@ namespace Webforms_Assignment1.BLL
                 StatusMessage = message
             };
         }
+
+        public LedgerTransactionResult SubmitAccountOpeningRequest(AccountOpeningRequestInput req)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Authentication required." };
+
+            if (req == null)
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Application details are required." };
+
+            if (string.IsNullOrWhiteSpace(req.FullName) || string.IsNullOrWhiteSpace(req.Bio) ||
+                string.IsNullOrWhiteSpace(req.AadhaarNumber) || string.IsNullOrWhiteSpace(req.PANNumber) ||
+                string.IsNullOrWhiteSpace(req.MobileNo) || string.IsNullOrWhiteSpace(req.ResidentialAddress))
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "All mandatory KYC fields (Name, DOB, Gender, Bio, Aadhaar, PAN, Mobile, Address) are required." };
+            }
+
+            if (req.DateOfBirth > DateTime.Today.AddYears(-18))
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Applicant must be at least 18 years old." };
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(req.AadhaarNumber.Trim(), @"^[0-9]{12}$"))
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Aadhaar number must be exactly 12 digits." };
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(req.PANNumber.Trim().ToUpperInvariant(), @"^[A-Z]{5}[0-9]{4}[A-Z]{1}$"))
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Invalid PAN format (e.g. ABCDE1234F)." };
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(req.MobileNo.Trim(), @"^[6-9][0-9]{9}$"))
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Mobile number must be a valid 10-digit Indian mobile number." };
+
+            if (req.AccountType == "Savings" && req.InitialDeposit < 1000m)
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Minimum initial deposit for Savings account is Rs. 1,000.00." };
+
+            if (req.AccountType == "Current" && req.InitialDeposit < 5000m)
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Minimum initial deposit for Current account is Rs. 5,000.00." };
+
+            req.UserId = AuthSession.CurrentUserId.Value;
+            return _ledgerDAL.SubmitAccountOpeningRequest(req);
+        }
+
+        public DataTable GetMyAccountOpeningRequests()
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+                return new DataTable();
+
+            return _ledgerDAL.GetMyAccountOpeningRequests(AuthSession.CurrentUserId.Value);
+        }
+
+        public DataTable GetPendingAccountOpeningRequests()
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+                return new DataTable();
+
+            return _ledgerDAL.GetPendingAccountOpeningRequests(AuthSession.CurrentUserId.Value);
+        }
+
+        public LedgerTransactionResult ApproveOrRejectAccountOpeningRequest(int requestId, string decision, string reason)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Authentication required." };
+
+            string role = AuthSession.CurrentRole;
+            if (role != "BranchManager" && role != "SecurityAdmin" && role != "SystemAdmin")
+                return DeniedResult("ACCOUNT.OPEN_APPROVE", "AccountOpeningRequest", requestId.ToString(),
+                    "Authorization Denied: Only Bank Manager can approve or reject customer bank account opening requests.");
+
+            if (decision == "Reject" && string.IsNullOrWhiteSpace(reason))
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Please provide a reason when rejecting an application." };
+
+            return _ledgerDAL.ApproveOrRejectAccountOpeningRequest(requestId, AuthSession.CurrentUserId.Value, decision, reason);
+        }
     }
 }
