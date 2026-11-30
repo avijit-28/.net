@@ -25,10 +25,10 @@
                         <label for="<%= txtTotpCode.ClientID %>" class="form-label fw-semibold small">Authenticator 6-Digit Code</label>
                         <asp:TextBox ID="txtTotpCode" runat="server" CssClass="form-control font-mono text-center fs-4" MaxLength="6" autocomplete="one-time-code" placeholder="000000" />
                         <asp:RequiredFieldValidator ID="rfvTotpCode" runat="server" ControlToValidate="txtTotpCode" ValidationGroup="TotpGroup"
-                            ErrorMessage="Enter your 6-digit authenticator code." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Enter your 6-digit authenticator code." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:RegularExpressionValidator ID="revTotpCode" runat="server" ControlToValidate="txtTotpCode" ValidationGroup="TotpGroup"
                             ValidationExpression="^\d{6}$"
-                            ErrorMessage="Code must be 6 digits." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Code must be 6 digits." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="d-grid mb-3">
@@ -50,7 +50,7 @@
                         <label for="<%= txtRecoveryCode.ClientID %>" class="form-label fw-semibold small">One-Time Recovery Code</label>
                         <asp:TextBox ID="txtRecoveryCode" runat="server" CssClass="form-control font-mono text-center text-uppercase fs-5" MaxLength="16" placeholder="XXXX-XXXX" />
                         <asp:RequiredFieldValidator ID="rfvRecoveryCode" runat="server" ControlToValidate="txtRecoveryCode" ValidationGroup="RecoveryGroup"
-                            ErrorMessage="Enter a recovery code." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Enter a recovery code." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="d-grid mb-3">
