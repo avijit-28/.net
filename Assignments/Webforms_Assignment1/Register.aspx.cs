@@ -56,7 +56,7 @@ namespace Webforms_Assignment1
             string fullName = txtFullName.Text.Trim();
             string password = txtPassword.Text;
             string branchCode = ddlBranch.SelectedValue;
-            string requestedRole = ddlRequestedRole.SelectedValue;
+            string requestedRole = ddlRole.SelectedValue;
             string panNumber = txtPAN.Text.Trim().ToUpperInvariant();
             string mobileNo = txtMobile.Text.Trim();
 
