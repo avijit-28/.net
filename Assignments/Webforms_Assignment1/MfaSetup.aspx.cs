@@ -37,7 +37,7 @@ namespace Webforms_Assignment1
             EnrollmentChallengeResult challenge = _mfaService.BeginEnrollment(
                 userId,
                 AuthSession.CurrentUsername,
-                "VaultPulse");
+                "FinShield");
 
             if (!challenge.Success)
             {
