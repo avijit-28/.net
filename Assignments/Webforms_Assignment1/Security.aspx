@@ -17,7 +17,7 @@
         <!-- MFA Status Card -->
         <div class="vp-card p-4 mb-4">
             <div class="row g-3 align-items-center">
-                <div class="col-md-8">
+                <div class="col-md-7">
                     <div class="d-flex align-items-center gap-3">
                         <div class="vp-module-icon vp-icon-navy mb-0">
                             <i class="bi bi-shield-lock"></i>
@@ -33,14 +33,20 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4 text-md-end">
-                    <asp:HyperLink ID="lnkEnrollMfa" runat="server" NavigateUrl="~/MfaSetup.aspx" CssClass="btn btn-primary fw-semibold" Visible="false">
-                        <i class="bi bi-qr-code-scan me-1"></i>Enable MFA
-                    </asp:HyperLink>
-                    <asp:Button ID="btnRegenerateCodes" runat="server" Text="Regenerate Recovery Codes"
-                        CssClass="btn btn-outline-primary fw-semibold" Visible="false"
-                        OnClientClick="return confirm('Regenerating recovery codes will invalidate all unused previous codes. Continue?');"
-                        OnClick="btnRegenerateCodes_Click" />
+                <div class="col-md-5 text-md-end">
+                    <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                        <asp:HyperLink ID="lnkEnrollMfa" runat="server" NavigateUrl="~/MfaSetup.aspx" CssClass="btn btn-primary fw-semibold" Visible="false">
+                            <i class="bi bi-qr-code-scan me-1"></i>Enable MFA
+                        </asp:HyperLink>
+                        <asp:Button ID="btnRegenerateCodes" runat="server" Text="Regenerate Recovery Codes"
+                            CssClass="btn btn-outline-primary fw-semibold" Visible="false"
+                            OnClientClick="return confirm('Regenerating recovery codes will invalidate all unused previous codes. Continue?');"
+                            OnClick="btnRegenerateCodes_Click" />
+                        <asp:Button ID="btnDisableMfa" runat="server" Text="Disable MFA"
+                            CssClass="btn btn-outline-danger fw-semibold" Visible="false"
+                            OnClientClick="return confirm('Disable two-factor authentication on your account? You can re-enable it anytime.');"
+                            OnClick="btnDisableMfa_Click" />
+                    </div>
                 </div>
             </div>
 
