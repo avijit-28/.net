@@ -378,5 +378,122 @@ namespace Webforms_Assignment1.DAL
 
             return dt;
         }
+
+        public List<BranchAccountInfo> GetCustomerAccounts(int userId)
+        {
+            var accounts = new List<BranchAccountInfo>();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_GetCustomerAccounts", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+
+                conn.Open();
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        accounts.Add(new BranchAccountInfo
+                        {
+                            AccountId = Convert.ToInt32(reader["AccountId"]),
+                            AccountNumber = reader["AccountNumber"].ToString(),
+                            CustomerId = Convert.ToInt32(reader["CustomerId"]),
+                            CustomerName = reader["CustomerName"].ToString(),
+                            PANNumber = reader["PANNumber"] != DBNull.Value ? reader["PANNumber"].ToString() : null,
+                            AccountType = reader["AccountType"].ToString(),
+                            Balance = Convert.ToDecimal(reader["Balance"]),
+                            AvailableBalance = Convert.ToDecimal(reader["AvailableBalance"]),
+                            DailyWithdrawalLimit = Convert.ToDecimal(reader["DailyWithdrawalLimit"]),
+                            AccountStatus = reader["AccountStatus"].ToString(),
+                            BranchId = reader["BranchId"] != DBNull.Value ? Convert.ToInt32(reader["BranchId"]) : (int?)null,
+                            BranchCode = reader["BranchCode"] != DBNull.Value ? reader["BranchCode"].ToString() : null,
+                            BranchName = reader["BranchName"] != DBNull.Value ? reader["BranchName"].ToString() : null
+                        });
+                    }
+                }
+            }
+
+            return accounts;
+        }
+
+        public DataTable GetCustomerTransactions(int userId)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_GetCustomerTransactions", conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+
+                conn.Open();
+                da.Fill(dt);
+            }
+
+            return dt;
+        }
+
+        public LedgerTransactionResult CreateCustomerAccount(
+            string fullName,
+            string panNumber,
+            string mobileNo,
+            string accountType,
+            decimal initialDeposit,
+            int branchId,
+            int actorUserId)
+        {
+            var result = new LedgerTransactionResult();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_CreateCustomerAccount", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("@FullName", SqlDbType.NVarChar, 100).Value = fullName.Trim();
+                cmd.Parameters.Add("@PANNumber", SqlDbType.VarChar, 10).Value = panNumber.Trim().ToUpperInvariant();
+                cmd.Parameters.Add("@MobileNo", SqlDbType.VarChar, 15).Value = mobileNo.Trim();
+                cmd.Parameters.Add("@AccountType", SqlDbType.VarChar, 20).Value = accountType.Trim();
+
+                SqlParameter pDeposit = new SqlParameter("@InitialDeposit", SqlDbType.Decimal)
+                {
+                    Precision = 19,
+                    Scale = 4,
+                    Value = initialDeposit
+                };
+                cmd.Parameters.Add(pDeposit);
+
+                cmd.Parameters.Add("@BranchId", SqlDbType.Int).Value = branchId;
+                cmd.Parameters.Add("@ActorUserId", SqlDbType.Int).Value = actorUserId;
+
+                SqlParameter pAccNo = new SqlParameter("@NewAccountNumber", SqlDbType.VarChar, 20)
+                {
+                    Direction = ParameterDirection.Output
+                };
+                cmd.Parameters.Add(pAccNo);
+
+                SqlParameter pCode = new SqlParameter("@StatusCode", SqlDbType.Int)
+                {
+                    Direction = ParameterDirection.Output
+                };
+                cmd.Parameters.Add(pCode);
+
+                SqlParameter pMsg = new SqlParameter("@StatusMessage", SqlDbType.VarChar, 255)
+                {
+                    Direction = ParameterDirection.Output
+                };
+                cmd.Parameters.Add(pMsg);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                result.ReferenceNo = pAccNo.Value != DBNull.Value ? pAccNo.Value.ToString() : string.Empty;
+                result.StatusCode = pCode.Value != DBNull.Value ? Convert.ToInt32(pCode.Value) : 1;
+                result.StatusMessage = pMsg.Value != DBNull.Value ? pMsg.Value.ToString() : "No status returned.";
+            }
+
+            return result;
+        }
     }
 }
