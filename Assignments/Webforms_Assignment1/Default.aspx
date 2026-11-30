@@ -18,9 +18,9 @@
                 <div class="col-lg-8">
                     <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: rgba(255,255,255,0.14); font-size:0.8rem; font-weight:600;">
                         <i class="bi bi-shield-lock-fill text-info"></i>
-                        <span>Enterprise Retail Banking &amp; Double-Entry Ledger</span>
+                        <span>Secure Banking Operations &amp; Transaction Management System</span>
                     </div>
-                    <h2 class="fw-bold mb-2">Welcome to VaultPulse Core Banking Operations</h2>
+                    <h2 class="fw-bold mb-2">Welcome to FinShield</h2>
                     <p class="mb-0 opacity-75" style="max-width: 680px;">
                         A secure, role-based banking platform featuring maker-checker transaction approvals, idempotent double-entry ledger posting, TOTP multi-factor authentication, and immutable audit trails.
                     </p>
