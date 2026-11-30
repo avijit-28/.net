@@ -17,7 +17,31 @@
                     <asp:Label ID="lblError" runat="server" />
                 </asp:Panel>
 
+                <asp:Panel ID="pnlPendingApproval" runat="server" Visible="false" CssClass="alert alert-info small mb-3" role="alert">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-hourglass-split fs-5 mt-1"></i>
+                        <div>
+                            <div class="fw-bold mb-1">Registration Submitted - Pending Approval</div>
+                            <div><asp:Label ID="lblPendingApproval" runat="server" /></div>
+                            <div class="mt-2">
+                                <a runat="server" href="~/Login.aspx" class="btn btn-sm btn-primary fw-semibold">Go to Sign In</a>
+                            </div>
+                        </div>
+                    </div>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlRegisterForm" runat="server" Visible="true">
                 <div class="row g-3">
+                    <div class="col-12">
+                        <label for="<%= ddlRequestedRole.ClientID %>" class="form-label fw-semibold small">Requested Role</label>
+                        <asp:DropDownList ID="ddlRequestedRole" runat="server" CssClass="form-select">
+                            <asp:ListItem Text="Customer (Instant Activation)" Value="Customer" Selected="True" />
+                            <asp:ListItem Text="Teller (Supervisor / BranchManager Approval)" Value="Teller" />
+                            <asp:ListItem Text="Supervisor (BranchManager Approval)" Value="Supervisor" />
+                            <asp:ListItem Text="BranchManager (Admin Approval)" Value="BranchManager" />
+                            <asp:ListItem Text="Auditor (Admin Approval)" Value="Auditor" />
+                        </asp:DropDownList>
+                    </div>
                     <div class="col-md-6">
                         <label for="<%= txtFullName.ClientID %>" class="form-label fw-semibold small">Full Name</label>
                         <asp:TextBox ID="txtFullName" runat="server" CssClass="form-control" MaxLength="100" placeholder="e.g. Aarav Sharma" />
@@ -126,6 +150,7 @@
                 <div class="d-grid mt-4">
                     <asp:Button ID="btnRegister" runat="server" Text="Create Account" CssClass="btn vp-btn-submit py-2" OnClick="btnRegister_Click" />
                 </div>
+                </asp:Panel>
 
                 <hr class="my-4" />
 
