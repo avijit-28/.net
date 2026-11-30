@@ -31,9 +31,28 @@
 
                 <div class="mb-3">
                     <label for="<%= txtPassword.ClientID %>" class="form-label fw-semibold small">Password</label>
-                    <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" autocomplete="current-password" placeholder="Enter your password" />
+                    <div class="input-group">
+                        <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" autocomplete="current-password" placeholder="Enter your password" />
+                        <button type="button" class="btn btn-outline-secondary" onclick="vpToggleLoginPwd(this)" title="Show/Hide Password" aria-label="Show or hide password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                     <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword"
                         ErrorMessage="Password is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                    <script type="text/javascript">
+                        function vpToggleLoginPwd(btn) {
+                            var el = document.getElementById('<%= txtPassword.ClientID %>');
+                            if (!el) return;
+                            var icon = btn.querySelector('i');
+                            if (el.type === 'password') {
+                                el.type = 'text';
+                                if (icon) { icon.className = 'bi bi-eye-slash'; }
+                            } else {
+                                el.type = 'password';
+                                if (icon) { icon.className = 'bi bi-eye'; }
+                            }
+                        }
+                    </script>
                 </div>
 
                 <div class="d-grid mt-4">
