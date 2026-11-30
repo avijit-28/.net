@@ -6,7 +6,7 @@
             <div class="vp-auth-header">
                 <div class="d-flex align-items-center gap-2 mb-1">
                     <i class="bi bi-person-plus-fill fs-4 text-info"></i>
-                    <h4 class="fw-bold mb-0">Create VaultPulse Account</h4>
+                    <h4 class="fw-bold mb-0">Create FinShield Account</h4>
                 </div>
                 <p class="small mb-0 opacity-75">Register for online banking &amp; customer portal access.</p>
             </div>
