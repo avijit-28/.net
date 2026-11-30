@@ -8,7 +8,7 @@ GO
 -- 7. MFA STORED PROCEDURES
 -- =================================================================================================
 
-CREATE   PROCEDURE dbo.usp_BeginMfaEnrollment
+CREATE OR ALTER PROCEDURE dbo.usp_BeginMfaEnrollment
     @UserId           INT,
     @ChallengeId      UNIQUEIDENTIFIER,
     @SecretEncrypted  NVARCHAR(512),
@@ -36,4 +36,5 @@ BEGIN
     END CATCH
 END;
 GO
+
 
