@@ -130,6 +130,7 @@
     <Content Include="Accounts.aspx" />
     <Content Include="Approvals.aspx" />
     <Content Include="AuditLogs.aspx" />
+    <Content Include="CustomerPortal.aspx" />
     <Content Include="Dashboard.aspx" />
     <Content Include="Error.aspx" />
     <Content Include="Login.aspx" />
@@ -269,6 +270,13 @@
     </Compile>
     <Compile Include="AuditLogs.aspx.designer.cs">
       <DependentUpon>AuditLogs.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CustomerPortal.aspx.cs">
+      <DependentUpon>CustomerPortal.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CustomerPortal.aspx.designer.cs">
+      <DependentUpon>CustomerPortal.aspx</DependentUpon>
     </Compile>
     <Compile Include="Dashboard.aspx.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
