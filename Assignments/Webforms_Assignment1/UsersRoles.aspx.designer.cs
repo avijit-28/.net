@@ -11,6 +11,18 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Button btnRefresh;
         protected global::System.Web.UI.WebControls.Panel pnlAlert;
         protected global::System.Web.UI.WebControls.Label lblAlert;
+        protected global::System.Web.UI.WebControls.Panel pnlRegModal;
+        protected global::System.Web.UI.WebControls.Label lblRegModalTitle;
+        protected global::System.Web.UI.WebControls.Button btnCloseRegModal;
+        protected global::System.Web.UI.WebControls.HiddenField hfRegUserId;
+        protected global::System.Web.UI.WebControls.HiddenField hfRegAction;
+        protected global::System.Web.UI.WebControls.Label lblRegTargetUser;
+        protected global::System.Web.UI.WebControls.TextBox txtRegReason;
+        protected global::System.Web.UI.WebControls.Button btnCancelReg;
+        protected global::System.Web.UI.WebControls.Button btnConfirmReg;
+        protected global::System.Web.UI.WebControls.Panel pnlPendingRegs;
+        protected global::System.Web.UI.WebControls.Label lblPendingRegCount;
+        protected global::System.Web.UI.WebControls.GridView gvPendingRegistrations;
         protected global::System.Web.UI.WebControls.Label lblUserCount;
         protected global::System.Web.UI.WebControls.GridView gvUsers;
     }
