@@ -16,14 +16,21 @@ namespace Webforms_Assignment1
         {
             AuthSession.RequireAuth();
 
+            if (string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect("~/CustomerPortal.aspx", true);
+                return;
+            }
+
             if (!AuthSession.HasPermission("ACCOUNT.READ_BRANCH")
-                && !AuthSession.HasPermission("ACCOUNT.READ")
                 && !AuthSession.HasPermission("TXN.READ_ALL")
                 && !AuthSession.HasPermission("REPORT.BRANCH.READ"))
             {
                 Response.Redirect("~/Error.aspx?code=403", true);
                 return;
             }
+
+            pnlCreateAccount.Visible = AuthSession.HasPermission("ACCOUNT.CREATE");
 
             if (!IsPostBack)
             {
@@ -171,6 +178,45 @@ namespace Webforms_Assignment1
         protected void btnCancelModal_Click(object sender, EventArgs e)
         {
             pnlStatusModal.Visible = false;
+        }
+
+        protected void btnCreateAccount_Click(object sender, EventArgs e)
+        {
+            AuthSession.RequireAuth();
+            if (!Page.IsValid)
+            {
+                return;
+            }
+
+            if (!AuthSession.HasPermission("ACCOUNT.CREATE"))
+            {
+                ShowAlert("Access denied: ACCOUNT.CREATE permission is required.", false);
+                return;
+            }
+
+            if (!decimal.TryParse(txtNewInitialDeposit.Text.Trim(), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out decimal initialDeposit) || initialDeposit < 0m)
+            {
+                ShowAlert("Please enter a valid non-negative initial deposit.", false);
+                return;
+            }
+
+            LedgerTransactionResult res = _ledgerBLL.CreateCustomerAccount(
+                txtNewFullName.Text.Trim(),
+                txtNewPAN.Text.Trim().ToUpperInvariant(),
+                txtNewMobile.Text.Trim(),
+                ddlNewAccountType.SelectedValue,
+                initialDeposit);
+
+            ShowAlert(res.StatusMessage, res.IsSuccess);
+            if (res.IsSuccess)
+            {
+                txtNewFullName.Text = string.Empty;
+                txtNewPAN.Text = string.Empty;
+                txtNewMobile.Text = string.Empty;
+                txtNewInitialDeposit.Text = "1000.00";
+                LoadData();
+            }
         }
 
         private void ShowAlert(string message, bool success)
