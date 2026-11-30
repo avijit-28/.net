@@ -14,6 +14,10 @@ namespace Webforms_Assignment1 {
         
         protected global::System.Web.UI.WebControls.Panel pnlError;
         protected global::System.Web.UI.WebControls.Label lblError;
+        protected global::System.Web.UI.WebControls.Panel pnlPendingApproval;
+        protected global::System.Web.UI.WebControls.Label lblPendingApproval;
+        protected global::System.Web.UI.WebControls.Panel pnlRegisterForm;
+        protected global::System.Web.UI.WebControls.DropDownList ddlRequestedRole;
         protected global::System.Web.UI.WebControls.TextBox txtFullName;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvFullName;
         protected global::System.Web.UI.WebControls.TextBox txtUsername;
