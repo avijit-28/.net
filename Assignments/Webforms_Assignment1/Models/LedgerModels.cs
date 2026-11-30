@@ -21,6 +21,7 @@ namespace Webforms_Assignment1.Models
         public string StatusMessage { get; set; }
         public long? TransactionId { get; set; }
         public string ReferenceNo { get; set; }
+        public string NewAccountNumber { get; set; }
         public long? ReversalTransactionId { get; set; }
     }
 
