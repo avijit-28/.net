@@ -285,7 +285,7 @@ namespace Webforms_Assignment1.BLL
             string loginUrl = "~/Login.aspx";
             if (!string.IsNullOrEmpty(returnUrl) && !returnUrl.EndsWith("Login.aspx", StringComparison.OrdinalIgnoreCase))
             {
-                loginUrl += "?returnUrl=" + HttpUtility.UrlEncode(returnUrl);
+                loginUrl += "?ReturnUrl=" + HttpUtility.UrlEncode(returnUrl);
             }
 
             ctx.Response.Redirect(loginUrl, true);
