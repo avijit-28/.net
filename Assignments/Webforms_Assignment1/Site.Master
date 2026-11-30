@@ -6,7 +6,7 @@
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title><%: Page.Title %> - VaultPulse Core Banking</title>
+    <title><%: Page.Title %> - FinShield | Secure Banking Operations</title>
 
     <!-- Google Fonts & Bootstrap Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,7 +46,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <a class="vp-sidebar-brand flex-grow-1" runat="server" href="~/Default.aspx">
                         <span class="vp-brand-icon"><i class="bi bi-shield-check"></i></span>
-                        <span>VaultPulse<span style="color:#60a5fa;">.NET</span></span>
+                        <span>Fin<span style="color:#60a5fa;">Shield</span></span>
                     </a>
                     <button type="button" class="btn btn-link text-light d-lg-none me-2 p-1" aria-label="Close navigation"
                         onclick="document.getElementById('vpSidebar').classList.remove('show'); document.getElementById('vpSidebarBackdrop').classList.remove('show');">
@@ -188,7 +188,7 @@
                 </main>
 
                 <footer class="py-3 px-4 border-top bg-white text-center text-muted small">
-                    <span>&copy; <%: DateTime.Now.Year %> <strong>VaultPulse Core Banking</strong> | ASP.NET Web Forms &amp; ADO.NET Enterprise Security</span>
+                    <span>&copy; <%: DateTime.Now.Year %> <strong>FinShield</strong> | Secure Banking Operations &amp; Transaction Management System</span>
                 </footer>
             </div>
         </div>
