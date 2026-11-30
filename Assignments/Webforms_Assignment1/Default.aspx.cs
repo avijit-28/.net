@@ -374,13 +374,13 @@ namespace Webforms_Assignment1
             switch (txnType)
             {
                 case "Deposit":
-                    return "bg-success";
+                    return "bg-success text-white";
                 case "Withdrawal":
-                    return "bg-primary";
+                    return "bg-primary text-white";
                 case "Transfer":
                     return "bg-info text-dark";
                 default:
-                    return "bg-secondary";
+                    return "bg-secondary text-white";
             }
         }
 
@@ -389,13 +389,13 @@ namespace Webforms_Assignment1
             switch (status)
             {
                 case "Posted":
-                    return "bg-success";
+                    return "vp-badge-posted";
                 case "Flagged":
-                    return "bg-warning text-dark";
+                    return "vp-badge-flagged";
                 case "Reversed":
-                    return "bg-danger";
+                    return "vp-badge-reversed";
                 default:
-                    return "bg-secondary";
+                    return "bg-secondary text-white";
             }
         }
 
