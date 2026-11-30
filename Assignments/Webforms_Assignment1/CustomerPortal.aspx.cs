@@ -19,6 +19,12 @@ namespace Webforms_Assignment1
         {
             AuthSession.RequireAuth();
 
+            if (!AuthSession.IsCustomer)
+            {
+                Response.Redirect("~/TellerConsole.aspx", true);
+                return;
+            }
+
             if (!AuthSession.HasPermission("ACCOUNT.READ") && !AuthSession.HasPermission("TXN.TRANSFER.INITIATE"))
             {
                 Response.Redirect("~/Error.aspx?code=403", true);
