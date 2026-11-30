@@ -13,6 +13,11 @@ namespace Webforms_Assignment1.BLL
 
         private readonly AuthDAL _authDal = new AuthDAL();
 
+        private static readonly HashSet<string> SelfRegistrationRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Customer", "Teller", "Supervisor", "BranchManager", "Auditor"
+        };
+
         public AuthResult RegisterUser(
             string username,
             string email,
@@ -20,7 +25,9 @@ namespace Webforms_Assignment1.BLL
             string password,
             string roleName = "Customer",
             string branchCode = "DEL-01",
-            bool mustChangePassword = false)
+            bool mustChangePassword = false,
+            string panNumber = null,
+            string mobileNo = null)
         {
             if (string.IsNullOrWhiteSpace(username) || username.Trim().Length < 3)
             {
@@ -44,6 +51,11 @@ namespace Webforms_Assignment1.BLL
             }
 
             string effectiveRole = string.IsNullOrWhiteSpace(roleName) ? "Customer" : roleName.Trim();
+            if (!AuthSession.HasPermission("USER.CREATE") && !SelfRegistrationRoles.Contains(effectiveRole))
+            {
+                return new AuthResult { Success = false, StatusCode = 403, Message = "Selected role is not permitted for self-registration." };
+            }
+
             string effectiveBranch = string.IsNullOrWhiteSpace(branchCode) ? "DEL-01" : branchCode.Trim();
 
             string hash;
@@ -61,7 +73,9 @@ namespace Webforms_Assignment1.BLL
                 effectiveRole,
                 effectiveBranch,
                 mustChangePassword,
-                actorUserId);
+                actorUserId,
+                panNumber,
+                mobileNo);
         }
 
         public LoginResult LoginWithPassword(string usernameOrEmail, string password)
@@ -78,6 +92,18 @@ namespace Webforms_Assignment1.BLL
             {
                 LogAudit(null, null, null, "AUTH.LOGIN_FAILED", "User", usernameOrEmail.Trim(), "Failure", "USER_NOT_FOUND", sourceIp, null);
                 return new LoginResult { Success = false, Message = "Invalid username or password." };
+            }
+
+            if (string.Equals(user.RegistrationApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                LogAudit(user.UserId, user.RoleName, user.BranchId, "AUTH.LOGIN_FAILED", "User", user.UserId.ToString(), "Failure", "REGISTRATION_PENDING", sourceIp, null);
+                return new LoginResult { Success = false, Message = "Your account registration is pending approval by higher authority." };
+            }
+
+            if (string.Equals(user.RegistrationApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))
+            {
+                LogAudit(user.UserId, user.RoleName, user.BranchId, "AUTH.LOGIN_FAILED", "User", user.UserId.ToString(), "Failure", "REGISTRATION_REJECTED", sourceIp, null);
+                return new LoginResult { Success = false, Message = "Your registration request was rejected." };
             }
 
             if (!user.IsActive)
@@ -238,6 +264,26 @@ namespace Webforms_Assignment1.BLL
             }
 
             return _authDal.ToggleUserStatus(targetUserId, isActive, AuthSession.CurrentUserId.Value);
+        }
+
+        public List<PendingUserRegistration> GetPendingUserRegistrations()
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            return _authDal.GetPendingUserRegistrations(AuthSession.CurrentUserId.Value);
+        }
+
+        public AuthResult ApproveOrRejectUserRegistration(int targetUserId, string decision, string reason)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                return new AuthResult { Success = false, StatusCode = 401, Message = "Authentication is required." };
+            }
+
+            return _authDal.ApproveOrRejectUserRegistration(targetUserId, AuthSession.CurrentUserId.Value, decision, reason);
         }
 
         public List<AuditEventRecord> GetRecentSecurityEvents(int? userId = null, int topN = 50)
