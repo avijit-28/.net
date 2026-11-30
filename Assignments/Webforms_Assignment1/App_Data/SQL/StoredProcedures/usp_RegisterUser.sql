@@ -8,7 +8,7 @@ GO
 -- 6. AUTHENTICATION, USER & RBAC STORED PROCEDURES
 -- =================================================================================================
 
-CREATE   PROCEDURE dbo.usp_RegisterUser
+CREATE OR ALTER PROCEDURE dbo.usp_RegisterUser
     @Username            VARCHAR(80),
     @Email               VARCHAR(150),
     @FullName            NVARCHAR(120),
@@ -85,4 +85,5 @@ BEGIN
     END CATCH
 END;
 GO
+
 
