@@ -32,19 +32,19 @@
                         <label class="form-label small fw-semibold">Customer Full Name</label>
                         <asp:TextBox ID="txtNewFullName" runat="server" CssClass="form-control form-control-sm" MaxLength="100" placeholder="Full legal name" />
                         <asp:RequiredFieldValidator ID="rfvNewName" runat="server" ControlToValidate="txtNewFullName"
-                            ErrorMessage="Name required." CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                            ErrorMessage="Name required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CreateAcc" />
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small fw-semibold">PAN (10 chars)</label>
                         <asp:TextBox ID="txtNewPAN" runat="server" CssClass="form-control form-control-sm font-mono text-uppercase" MaxLength="10" placeholder="ABCDE1234F" />
                         <asp:RequiredFieldValidator ID="rfvNewPAN" runat="server" ControlToValidate="txtNewPAN"
-                            ErrorMessage="PAN required." CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                            ErrorMessage="PAN required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CreateAcc" />
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small fw-semibold">Mobile No</label>
                         <asp:TextBox ID="txtNewMobile" runat="server" CssClass="form-control form-control-sm font-mono" MaxLength="15" placeholder="9876543210" />
                         <asp:RequiredFieldValidator ID="rfvNewMobile" runat="server" ControlToValidate="txtNewMobile"
-                            ErrorMessage="Mobile required." CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                            ErrorMessage="Mobile required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CreateAcc" />
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small fw-semibold">Account Type</label>
@@ -58,7 +58,7 @@
                         <asp:TextBox ID="txtNewInitialDeposit" runat="server" CssClass="form-control form-control-sm font-mono" Text="1000.00" />
                         <asp:RegularExpressionValidator ID="revNewDeposit" runat="server" ControlToValidate="txtNewInitialDeposit"
                             ValidationExpression="^\d+(\.\d{1,4})?$" ErrorMessage="Invalid amount."
-                            CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CreateAcc" />
                     </div>
                     <div class="col-md-1 d-grid">
                         <asp:Button ID="btnCreateAccount" runat="server" Text="Create" CssClass="btn btn-sm btn-primary fw-semibold"
