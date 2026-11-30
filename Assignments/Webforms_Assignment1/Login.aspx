@@ -26,7 +26,7 @@
                     <label for="<%= txtUsername.ClientID %>" class="form-label fw-semibold small">Username or Email</label>
                     <asp:TextBox ID="txtUsername" runat="server" CssClass="form-control" MaxLength="100" autocomplete="username" placeholder="e.g. teller1 or user@vaultpulse.in" />
                     <asp:RequiredFieldValidator ID="rfvUsername" runat="server" ControlToValidate="txtUsername"
-                        ErrorMessage="Username or email is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                        ErrorMessage="Username or email is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                 </div>
 
                 <div class="mb-3">
@@ -38,7 +38,7 @@
                         </button>
                     </div>
                     <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword"
-                        ErrorMessage="Password is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                        ErrorMessage="Password is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     <script type="text/javascript">
                         function vpToggleLoginPwd(btn) {
                             var el = document.getElementById('<%= txtPassword.ClientID %>');
