@@ -15,6 +15,15 @@ namespace Webforms_Assignment1
             BundleConfig.RegisterBundles(BundleTable.Bundles);
         }
 
+        void Session_Start(object sender, EventArgs e)
+        {
+            // Ensure ASP.NET issues and persists the session cookie so ViewStateUserKey stays consistent across anonymous GET/POST
+            if (Session != null && Session["__vp_init"] == null)
+            {
+                Session["__vp_init"] = 1;
+            }
+        }
+
         void Application_Error(object sender, EventArgs e)
         {
             Exception ex = Server.GetLastError();
