@@ -9,10 +9,10 @@
     <title><%: Page.Title %> - VaultPulse Core Banking</title>
 
     <!-- Google Fonts & Bootstrap Icons -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
     <asp:PlaceHolder runat="server">
         <%: Scripts.Render("~/bundles/modernizr") %>
@@ -20,7 +20,6 @@
 
     <webopt:bundlereference runat="server" path="~/Content/css" />
     <link href="~/favicon.ico" rel="shortcut icon" type="image/x-icon" />
-
 </head>
 <body>
     <form runat="server">
@@ -40,41 +39,146 @@
             </Scripts>
         </asp:ScriptManager>
 
-        <!-- Enterprise Navbar -->
-        <header class="vp-navbar py-2 px-3 sticky-top">
-            <div class="container-fluid d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <a class="vp-brand text-decoration-none" runat="server" href="~/">
-                        <span class="vp-brand-icon"><i class="bi bi-shield-check"></i></span>
-                        <span>VaultPulse<span style="color:#60a5fa;">.NET</span></span>
+        <div class="vp-app-shell">
+            <!-- Left Navigation Sidebar -->
+            <aside id="vpSidebar" class="vp-sidebar">
+                <a class="vp-sidebar-brand" runat="server" href="~/Default.aspx">
+                    <span class="vp-brand-icon"><i class="bi bi-shield-check"></i></span>
+                    <span>VaultPulse<span style="color:#60a5fa;">.NET</span></span>
+                </a>
+
+                <nav class="vp-sidebar-nav">
+                    <div class="vp-nav-section">Portal</div>
+                    <a id="navHome" runat="server" href="~/Default.aspx" class="vp-nav-link">
+                        <i class="bi bi-house-door"></i>
+                        <span>Public Home</span>
                     </a>
-                    <span class="vp-pill-status d-none d-md-inline-flex">Core Banking Engine Online</span>
-                </div>
 
-                <div class="d-flex align-items-center gap-3">
-                    <div class="text-end d-none d-lg-block text-white">
-                        <div class="small fw-bold text-light">Branch DEL-01 (Connaught Place)</div>
-                        <div class="small text-muted" style="font-size:0.75rem;">Session: ADO.NET ACID Protocol Active</div>
+                    <asp:PlaceHolder ID="phAuthNav" runat="server" Visible="false">
+                        <a id="navDashboard" runat="server" href="~/Dashboard.aspx" class="vp-nav-link">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>Dashboard</span>
+                        </a>
+
+                        <div class="vp-nav-section">Banking Operations</div>
+
+                        <asp:PlaceHolder ID="phNavTeller" runat="server" Visible="false">
+                            <a id="navTeller" runat="server" href="~/TellerConsole.aspx" class="vp-nav-link">
+                                <i class="bi bi-cash-coin"></i>
+                                <span>Teller Console</span>
+                            </a>
+                        </asp:PlaceHolder>
+
+                        <asp:PlaceHolder ID="phNavAccounts" runat="server" Visible="false">
+                            <a id="navAccounts" runat="server" href="~/Accounts.aspx" class="vp-nav-link">
+                                <i class="bi bi-bank"></i>
+                                <span>Accounts &amp; Recon</span>
+                            </a>
+                        </asp:PlaceHolder>
+
+                        <asp:PlaceHolder ID="phNavApprovals" runat="server" Visible="false">
+                            <a id="navApprovals" runat="server" href="~/Approvals.aspx" class="vp-nav-link">
+                                <i class="bi bi-check2-square"></i>
+                                <span>Approvals Queue</span>
+                            </a>
+                        </asp:PlaceHolder>
+
+                        <div class="vp-nav-section">Governance &amp; Security</div>
+
+                        <asp:PlaceHolder ID="phNavAudit" runat="server" Visible="false">
+                            <a id="navAudit" runat="server" href="~/AuditLogs.aspx" class="vp-nav-link">
+                                <i class="bi bi-journal-text"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </asp:PlaceHolder>
+
+                        <asp:PlaceHolder ID="phNavUsers" runat="server" Visible="false">
+                            <a id="navUsers" runat="server" href="~/UsersRoles.aspx" class="vp-nav-link">
+                                <i class="bi bi-people"></i>
+                                <span>Users &amp; Roles</span>
+                            </a>
+                        </asp:PlaceHolder>
+
+                        <a id="navSecurity" runat="server" href="~/Security.aspx" class="vp-nav-link">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Security &amp; MFA</span>
+                        </a>
+                    </asp:PlaceHolder>
+
+                    <asp:PlaceHolder ID="phAnonNav" runat="server" Visible="true">
+                        <div class="vp-nav-section">Access</div>
+                        <a id="navLogin" runat="server" href="~/Login.aspx" class="vp-nav-link">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span>Sign In</span>
+                        </a>
+                        <a id="navRegister" runat="server" href="~/Register.aspx" class="vp-nav-link">
+                            <i class="bi bi-person-plus"></i>
+                            <span>Register Account</span>
+                        </a>
+                    </asp:PlaceHolder>
+                </nav>
+
+                <div class="vp-sidebar-footer">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="vp-pill-status">Core Engine Online</span>
                     </div>
-                    <div class="d-flex align-items-center gap-2 bg-dark px-3 py-1 rounded-pill border border-secondary">
-                        <i class="bi bi-person-circle text-primary"></i>
-                        <span class="small text-white fw-bold">Teller TLR-7701</span>
-                    </div>
+                    <div class="small opacity-75">ADO.NET Double-Entry Ledger</div>
                 </div>
-            </div>
-        </header>
+            </aside>
 
-        <main class="container-fluid px-3 px-lg-4 py-3">
-            <asp:ContentPlaceHolder ID="MainContent" runat="server">
-            </asp:ContentPlaceHolder>
-        </main>
+            <!-- Main Content Column -->
+            <div class="vp-main-wrapper">
+                <!-- Top Bar -->
+                <header class="vp-topbar">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" onclick="document.getElementById('vpSidebar').classList.toggle('show');">
+                            <i class="bi bi-list"></i>
+                        </button>
+                        <span class="fw-bold text-dark d-none d-sm-inline"><%: Page.Title %></span>
+                    </div>
 
-        <footer class="mt-5 py-3 border-top bg-white text-center text-muted small">
-            <div class="container-fluid">
-                <span>&copy; <%: DateTime.Now.Year %> <strong>VaultPulse Retail Banking Console</strong> | ASP.NET Web Forms & ADO.NET 3-Tier Enterprise Architecture</span>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <asp:PlaceHolder ID="phTopAuth" runat="server" Visible="false">
+                            <span class="vp-branch-pill">
+                                <i class="bi bi-building me-1"></i>
+                                <asp:Label ID="lblTopBranch" runat="server" Text="DEL-01" />
+                            </span>
+                            <span class="vp-role-badge">
+                                <asp:Label ID="lblTopRole" runat="server" Text="User" />
+                            </span>
+                            <span class="small fw-semibold text-dark px-2">
+                                <i class="bi bi-person-circle text-primary me-1"></i>
+                                <asp:Label ID="lblTopUser" runat="server" Text="" />
+                            </span>
+                            <asp:LinkButton ID="btnLogout" runat="server" CssClass="btn btn-outline-danger btn-sm" CausesValidation="false" OnClick="btnLogout_Click">
+                                <i class="bi bi-box-arrow-right me-1"></i>Logout
+                            </asp:LinkButton>
+                        </asp:PlaceHolder>
+
+                        <asp:PlaceHolder ID="phTopAnon" runat="server" Visible="true">
+                            <a runat="server" href="~/Login.aspx" class="btn btn-outline-primary btn-sm fw-semibold">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                            </a>
+                            <a runat="server" href="~/Register.aspx" class="btn btn-primary btn-sm fw-semibold">
+                                <i class="bi bi-person-plus me-1"></i>Register
+                            </a>
+                        </asp:PlaceHolder>
+                    </div>
+                </header>
+
+                <!-- Page Body -->
+                <main class="vp-content-area">
+                    <asp:ContentPlaceHolder ID="MainContent" runat="server">
+                    </asp:ContentPlaceHolder>
+                </main>
+
+                <footer class="py-3 px-4 border-top bg-white text-center text-muted small">
+                    <span>&copy; <%: DateTime.Now.Year %> <strong>VaultPulse Core Banking</strong> | ASP.NET Web Forms &amp; ADO.NET Enterprise Security</span>
+                </footer>
             </div>
-        </footer>
+        </div>
     </form>
+
     <asp:PlaceHolder runat="server">
         <%: Scripts.Render("~/Scripts/bootstrap.js") %>
     </asp:PlaceHolder>
