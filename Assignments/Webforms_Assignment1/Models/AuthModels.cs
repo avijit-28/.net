@@ -16,6 +16,7 @@ namespace Webforms_Assignment1.Models
         public string BranchCode { get; set; }
         public string BranchName { get; set; }
         public bool IsActive { get; set; }
+        public string RegistrationApprovalStatus { get; set; }
         public int FailedLoginCount { get; set; }
         public DateTime? LockedUntilUtc { get; set; }
         public DateTime? LastLoginUtc { get; set; }
@@ -102,5 +103,19 @@ namespace Webforms_Assignment1.Models
         public DateTime? LockedUntilUtc { get; set; }
         public string Message { get; set; }
         public List<string> RecoveryCodes { get; set; } = new List<string>();
+    }
+
+    public class PendingUserRegistration
+    {
+        public int UserId { get; set; }
+        public string Username { get; set; }
+        public string Email { get; set; }
+        public string FullName { get; set; }
+        public string RoleName { get; set; }
+        public int? BranchId { get; set; }
+        public string BranchCode { get; set; }
+        public string BranchName { get; set; }
+        public string RegistrationApprovalStatus { get; set; }
+        public DateTime CreatedAtUtc { get; set; }
     }
 }
