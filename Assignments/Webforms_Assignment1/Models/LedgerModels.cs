@@ -101,6 +101,23 @@ namespace Webforms_Assignment1.Models
         public string BranchCode { get; set; }
         public string BranchName { get; set; }
 
-        public string DisplayText => $"{AccountNumber} - {CustomerName} ({AccountType} | Bal: ₹{Balance:N2})";
+        public string DisplayText => $"{AccountNumber} - {CustomerName} ({AccountType} | Bal: Rs. {Balance:N2})";
+    }
+
+    public class AccountOpeningRequestInput
+    {
+        public int UserId { get; set; }
+        public string FullName { get; set; }
+        public DateTime DateOfBirth { get; set; }
+        public string Gender { get; set; }
+        public string Bio { get; set; }
+        public string AadhaarNumber { get; set; }
+        public string PANNumber { get; set; }
+        public string MobileNo { get; set; }
+        public string Email { get; set; }
+        public string ResidentialAddress { get; set; }
+        public string AccountType { get; set; }
+        public string BranchCode { get; set; }
+        public decimal InitialDeposit { get; set; }
     }
 }
