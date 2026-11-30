@@ -226,6 +226,22 @@ namespace Webforms_Assignment1
             string action = hfDecisionAction.Value;
             string reason = txtDecisionReason.Text.Trim();
 
+            if (decisionType == "AccountOpening")
+            {
+                if (!int.TryParse(hfDecisionTxnId.Value, out int accReqId) || accReqId <= 0)
+                {
+                    ShowAlert("Invalid account request ID.", false);
+                    pnlDecisionModal.Visible = false;
+                    return;
+                }
+
+                LedgerTransactionResult accRes = _ledgerBLL.ApproveOrRejectAccountOpeningRequest(accReqId, action, reason);
+                pnlDecisionModal.Visible = false;
+                ShowAlert(accRes.StatusMessage, accRes.IsSuccess);
+                BindPendingAccountOpenings();
+                return;
+            }
+
             if (decisionType == "Reg")
             {
                 if (!int.TryParse(hfDecisionTxnId.Value, out int targetUserId) || targetUserId <= 0)
