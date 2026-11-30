@@ -560,5 +560,117 @@ namespace Webforms_Assignment1.DAL
 
             return result;
         }
+
+        public LedgerTransactionResult SubmitAccountOpeningRequest(AccountOpeningRequestInput req)
+        {
+            var result = new LedgerTransactionResult();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_SubmitAccountOpeningRequest", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = req.UserId;
+                cmd.Parameters.Add("@FullName", SqlDbType.NVarChar, 100).Value = req.FullName ?? string.Empty;
+                cmd.Parameters.Add("@DateOfBirth", SqlDbType.Date).Value = req.DateOfBirth.Date;
+                cmd.Parameters.Add("@Gender", SqlDbType.VarChar, 20).Value = req.Gender ?? "Other";
+                cmd.Parameters.Add("@Bio", SqlDbType.NVarChar, 255).Value = req.Bio ?? string.Empty;
+                cmd.Parameters.Add("@AadhaarNumber", SqlDbType.VarChar, 12).Value = req.AadhaarNumber ?? string.Empty;
+                cmd.Parameters.Add("@PANNumber", SqlDbType.VarChar, 10).Value = (req.PANNumber ?? string.Empty).ToUpperInvariant();
+                cmd.Parameters.Add("@MobileNo", SqlDbType.VarChar, 15).Value = req.MobileNo ?? string.Empty;
+                cmd.Parameters.Add("@Email", SqlDbType.NVarChar, 150).Value =
+                    string.IsNullOrWhiteSpace(req.Email) ? (object)DBNull.Value : req.Email.Trim();
+                cmd.Parameters.Add("@ResidentialAddress", SqlDbType.NVarChar, 300).Value = req.ResidentialAddress ?? string.Empty;
+                cmd.Parameters.Add("@AccountType", SqlDbType.VarChar, 20).Value = req.AccountType ?? "Savings";
+                cmd.Parameters.Add("@BranchCode", SqlDbType.VarChar, 20).Value = string.IsNullOrWhiteSpace(req.BranchCode) ? "DEL-01" : req.BranchCode;
+
+                SqlParameter pDep = new SqlParameter("@InitialDeposit", SqlDbType.Decimal)
+                {
+                    Precision = 19,
+                    Scale = 4,
+                    Value = req.InitialDeposit
+                };
+                cmd.Parameters.Add(pDep);
+
+                SqlParameter pReqId = new SqlParameter("@NewRequestId", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pCode = new SqlParameter("@StatusCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pMsg = new SqlParameter("@StatusMessage", SqlDbType.VarChar, 255) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(pReqId);
+                cmd.Parameters.Add(pCode);
+                cmd.Parameters.Add(pMsg);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                result.TransactionId = pReqId.Value != DBNull.Value ? Convert.ToInt64(pReqId.Value) : 0;
+                result.StatusCode = pCode.Value != DBNull.Value ? Convert.ToInt32(pCode.Value) : 1;
+                result.StatusMessage = pMsg.Value != DBNull.Value ? pMsg.Value.ToString() : "No status returned.";
+            }
+
+            return result;
+        }
+
+        public DataTable GetMyAccountOpeningRequests(int userId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_GetMyAccountOpeningRequests", conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+                conn.Open();
+                da.Fill(dt);
+            }
+            return dt;
+        }
+
+        public DataTable GetPendingAccountOpeningRequests(int approverUserId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_GetPendingAccountOpeningRequests", conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@ApproverUserId", SqlDbType.Int).Value = approverUserId;
+                conn.Open();
+                da.Fill(dt);
+            }
+            return dt;
+        }
+
+        public LedgerTransactionResult ApproveOrRejectAccountOpeningRequest(int requestId, int actorUserId, string decision, string reason)
+        {
+            var result = new LedgerTransactionResult();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_ApproveOrRejectAccountOpeningRequest", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@RequestId", SqlDbType.Int).Value = requestId;
+                cmd.Parameters.Add("@ActorUserId", SqlDbType.Int).Value = actorUserId;
+                cmd.Parameters.Add("@Decision", SqlDbType.VarChar, 20).Value = decision ?? string.Empty;
+                cmd.Parameters.Add("@Reason", SqlDbType.NVarChar, 255).Value =
+                    string.IsNullOrWhiteSpace(reason) ? (object)DBNull.Value : reason.Trim();
+
+                SqlParameter pAccNo = new SqlParameter("@NewAccountNumber", SqlDbType.VarChar, 20) { Direction = ParameterDirection.Output };
+                SqlParameter pCode = new SqlParameter("@StatusCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pMsg = new SqlParameter("@StatusMessage", SqlDbType.VarChar, 255) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(pAccNo);
+                cmd.Parameters.Add(pCode);
+                cmd.Parameters.Add(pMsg);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                result.NewAccountNumber = pAccNo.Value != DBNull.Value ? pAccNo.Value.ToString() : string.Empty;
+                result.ReferenceNo = result.NewAccountNumber;
+                result.StatusCode = pCode.Value != DBNull.Value ? Convert.ToInt32(pCode.Value) : 1;
+                result.StatusMessage = pMsg.Value != DBNull.Value ? pMsg.Value.ToString() : "No status returned.";
+            }
+
+            return result;
+        }
     }
 }
