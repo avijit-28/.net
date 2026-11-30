@@ -331,7 +331,7 @@ namespace Webforms_Assignment1
                     lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'><strong>Review Failed:</strong> {result.StatusMessage}</div>";
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'><strong>Exception:</strong> {ex.Message}</div>";
             }
@@ -359,7 +359,7 @@ namespace Webforms_Assignment1
                     lblGridMessage.Text = $"<div class='alert alert-warning py-1 small mb-2'><strong>Action Blocked:</strong> {result.StatusMessage}</div>";
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'><strong>Error:</strong> {ex.Message}</div>";
             }
