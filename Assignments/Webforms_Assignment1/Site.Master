@@ -19,7 +19,8 @@
     </asp:PlaceHolder>
 
     <webopt:bundlereference runat="server" path="~/Content/css" />
-    <link href="~/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+    <link rel="icon" type="image/svg+xml" href="~/Content/finshield-icon.svg?v=2" />
+    <link href="~/favicon.ico?v=2" rel="shortcut icon" type="image/x-icon" />
 </head>
 <body>
     <form runat="server">
