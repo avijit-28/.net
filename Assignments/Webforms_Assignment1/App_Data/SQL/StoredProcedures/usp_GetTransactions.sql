@@ -6,7 +6,7 @@ GO
 
 --=======================================================================================================
 
-CREATE   PROCEDURE dbo.usp_GetTransactions
+CREATE OR ALTER PROCEDURE dbo.usp_GetTransactions
     @AccountNumber VARCHAR(20) = NULL,
     @TxnType VARCHAR(20) = NULL,
     @ApprovalStatus VARCHAR(20) = NULL,
@@ -51,4 +51,5 @@ BEGIN
         CASE WHEN @SortExpression = 'ReferenceNo DESC' THEN t.ReferenceNo END DESC;
 END;
 GO
+
 
