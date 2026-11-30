@@ -335,14 +335,16 @@ namespace Webforms_Assignment1.BLL
                 return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Initial deposit must be a non-negative amount with at most 4 decimal places." };
             }
 
-            int branchId = AuthSession.CurrentBranchId ?? 1;
+            string branchCode = string.IsNullOrWhiteSpace(AuthSession.CurrentBranchCode)
+                ? "DEL-01"
+                : AuthSession.CurrentBranchCode.Trim();
             return _ledgerDAL.CreateCustomerAccount(
                 fullName,
                 panNumber,
                 mobileNo,
                 accountType,
                 initialDeposit,
-                branchId,
+                branchCode,
                 AuthSession.CurrentUserId.Value);
         }
 
