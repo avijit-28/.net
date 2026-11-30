@@ -48,15 +48,23 @@ namespace Webforms_Assignment1
             lblTopBranch.Text = HttpUtility.HtmlEncode(
                 string.IsNullOrWhiteSpace(AuthSession.CurrentBranchCode) ? "DEL-01" : AuthSession.CurrentBranchCode);
 
-            phNavTeller.Visible =
-                AuthSession.HasPermission("TXN.DEPOSIT.INITIATE") ||
-                AuthSession.HasPermission("TXN.WITHDRAW.INITIATE") ||
-                AuthSession.HasPermission("TXN.TRANSFER.INITIATE") ||
-                AuthSession.HasPermission("TXN.READ_BRANCH");
+            bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
 
-            phNavAccounts.Visible =
-                AuthSession.HasPermission("ACCOUNT.READ") ||
-                AuthSession.HasPermission("ACCOUNT.READ_BRANCH");
+            phNavCustomerPortal.Visible = isCustomer;
+
+            if (isCustomer)
+            {
+                phNavTeller.Visible = false;
+                phNavAccounts.Visible = false;
+                phNavApprovals.Visible = false;
+                phNavAudit.Visible = false;
+                phNavUsers.Visible = false;
+                return;
+            }
+
+            phNavTeller.Visible = AuthSession.HasPermission("TXN.READ_BRANCH");
+
+            phNavAccounts.Visible = AuthSession.HasPermission("ACCOUNT.READ_BRANCH");
 
             phNavApprovals.Visible =
                 AuthSession.HasPermission("TXN.APPROVE") ||
@@ -76,6 +84,7 @@ namespace Webforms_Assignment1
 
             SetActive(navHome, pageName == "default.aspx" || string.IsNullOrEmpty(pageName));
             SetActive(navDashboard, pageName == "dashboard.aspx");
+            SetActive(navCustomerPortal, pageName == "customerportal.aspx");
             SetActive(navTeller, pageName == "tellerconsole.aspx");
             SetActive(navAccounts, pageName == "accounts.aspx");
             SetActive(navApprovals, pageName == "approvals.aspx");
