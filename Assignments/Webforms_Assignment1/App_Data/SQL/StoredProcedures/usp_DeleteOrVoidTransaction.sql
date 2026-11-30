@@ -6,7 +6,7 @@ GO
 
 --=================================================================================================================
 
-CREATE   PROCEDURE dbo.usp_DeleteOrVoidTransaction
+CREATE OR ALTER PROCEDURE dbo.usp_DeleteOrVoidTransaction
     @TxnId INT,
     @StatusCode INT OUTPUT,
     @StatusMessage VARCHAR(255) OUTPUT
@@ -46,4 +46,5 @@ BEGIN
     SET @StatusMessage = 'Transaction ' + @RefNo + ' has been safely voided from active ledger.';
 END;
 GO
+
 
