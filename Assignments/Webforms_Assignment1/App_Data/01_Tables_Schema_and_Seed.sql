@@ -61,9 +61,12 @@ BEGIN
         LastLoginAtUtc      DATETIME2(3)      NULL,
         MustChangePassword          BIT               NOT NULL CONSTRAINT DF_Users_MustChangePassword DEFAULT (0),
         RegistrationApprovalStatus  VARCHAR(20)       NOT NULL CONSTRAINT DF_Users_RegistrationApprovalStatus DEFAULT ('Approved'),
+        RegistrationStatus          VARCHAR(20)       NOT NULL CONSTRAINT DF_Users_RegistrationStatus DEFAULT ('Approved'),
+        RequestedRoleName           VARCHAR(50)       NULL,
         ApprovedByUserId            INT               NULL     CONSTRAINT FK_Users_ApprovedBy FOREIGN KEY REFERENCES dbo.Users(UserId),
         CreatedAtUtc                DATETIME2(3)      NOT NULL CONSTRAINT DF_Users_CreatedAtUtc DEFAULT (SYSUTCDATETIME()),
-        CONSTRAINT CK_Users_RegistrationApprovalStatus CHECK (RegistrationApprovalStatus IN ('Approved', 'Pending', 'Rejected'))
+        CONSTRAINT CK_Users_RegistrationApprovalStatus CHECK (RegistrationApprovalStatus IN ('Approved', 'Pending', 'Rejected')),
+        CONSTRAINT CK_Users_RegistrationStatus CHECK (RegistrationStatus IN ('Approved', 'PendingApproval', 'Rejected'))
     );
 END
 GO
@@ -74,6 +77,22 @@ BEGIN
         ADD RegistrationApprovalStatus VARCHAR(20) NOT NULL
             CONSTRAINT DF_Users_RegistrationApprovalStatus DEFAULT ('Approved')
             CONSTRAINT CK_Users_RegistrationApprovalStatus CHECK (RegistrationApprovalStatus IN ('Approved', 'Pending', 'Rejected'));
+END
+GO
+
+IF COL_LENGTH('dbo.Users', 'RegistrationStatus') IS NULL
+BEGIN
+    ALTER TABLE dbo.Users
+        ADD RegistrationStatus VARCHAR(20) NOT NULL
+            CONSTRAINT DF_Users_RegistrationStatus DEFAULT ('Approved')
+            CONSTRAINT CK_Users_RegistrationStatus CHECK (RegistrationStatus IN ('Approved', 'PendingApproval', 'Rejected'));
+END
+GO
+
+IF COL_LENGTH('dbo.Users', 'RequestedRoleName') IS NULL
+BEGIN
+    ALTER TABLE dbo.Users
+        ADD RequestedRoleName VARCHAR(50) NULL;
 END
 GO
 
@@ -555,11 +574,18 @@ SELECT u.UserId, 0
 FROM dbo.Users u
 WHERE NOT EXISTS (SELECT 1 FROM dbo.UserMfa m WHERE m.UserId = u.UserId);
 
--- Link seeded customer1 to a Customers row and an active Savings account
+-- Link seeded customer1 to CustomerId=101 (or create a Customers + Savings Account row if 101 does not exist)
 DECLARE @Cust1UserId INT = (SELECT UserId FROM dbo.Users WHERE Username = 'customer1');
 IF @Cust1UserId IS NOT NULL
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM dbo.Customers WHERE UserId = @Cust1UserId)
+    IF EXISTS (SELECT 1 FROM dbo.Customers WHERE CustomerId = 101)
+    BEGIN
+        UPDATE dbo.Customers
+        SET UserId = @Cust1UserId,
+            BranchId = ISNULL(BranchId, @DelId)
+        WHERE CustomerId = 101 AND (UserId IS NULL OR UserId = @Cust1UserId);
+    END
+    ELSE IF NOT EXISTS (SELECT 1 FROM dbo.Customers WHERE UserId = @Cust1UserId)
     BEGIN
         IF EXISTS (SELECT 1 FROM dbo.Customers WHERE PANNumber = 'CUST10001A')
         BEGIN
