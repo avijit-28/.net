@@ -1789,13 +1789,88 @@ BEGIN
 END;
 GO
 
+CREATE OR ALTER PROCEDURE dbo.usp_GetCustomerOwnAccounts
+    @UserId  INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        a.AccountId,
+        a.AccountNumber,
+        a.CustomerId,
+        c.FullName AS CustomerName,
+        c.PANNumber,
+        a.AccountType,
+        a.Balance,
+        ISNULL(a.AvailableBalance, a.Balance) AS AvailableBalance,
+        a.DailyWithdrawalLimit,
+        a.AccountStatus,
+        a.BranchId,
+        b.BranchCode,
+        b.BranchName
+    FROM dbo.Accounts a
+    INNER JOIN dbo.Customers c ON a.CustomerId = c.CustomerId
+    LEFT JOIN dbo.Branches b ON a.BranchId = b.BranchId
+    WHERE c.UserId = @UserId
+      AND a.AccountNumber <> 'GL-VAULT-DEL01'
+    ORDER BY a.AccountNumber;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetCustomerOwnTransactions
+    @UserId   INT,
+    @TxnType  VARCHAR(20) = NULL,
+    @Status   VARCHAR(30) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        th.TransactionId,
+        th.ReferenceNo,
+        th.BranchId,
+        b.BranchCode,
+        th.SourceAccountId,
+        sa.AccountNumber AS SourceAccountNumber,
+        th.TargetAccountId,
+        ta.AccountNumber AS TargetAccountNumber,
+        th.TxnType,
+        th.Amount,
+        th.Currency,
+        th.TransactionStatus,
+        th.ApprovalStatus,
+        th.RiskStatus,
+        th.InitiatedByUserId,
+        iu.Username AS InitiatedByUsername,
+        th.ApprovedByUserId,
+        au.Username AS ApprovedByUsername,
+        th.ReversedByTransactionId,
+        th.Remarks,
+        th.CreatedAtUtc,
+        th.CompletedAtUtc
+    FROM dbo.TransactionHeaders th
+    LEFT JOIN dbo.Branches b ON th.BranchId = b.BranchId
+    INNER JOIN dbo.Accounts sa ON th.SourceAccountId = sa.AccountId
+    LEFT JOIN dbo.Customers sc ON sa.CustomerId = sc.CustomerId
+    LEFT JOIN dbo.Accounts ta ON th.TargetAccountId = ta.AccountId
+    LEFT JOIN dbo.Customers tc ON ta.CustomerId = tc.CustomerId
+    LEFT JOIN dbo.Users iu ON th.InitiatedByUserId = iu.UserId
+    LEFT JOIN dbo.Users au ON th.ApprovedByUserId = au.UserId
+    WHERE (sc.UserId = @UserId OR tc.UserId = @UserId)
+      AND (@TxnType IS NULL OR th.TxnType = @TxnType)
+      AND (@Status IS NULL OR th.TransactionStatus = @Status)
+    ORDER BY th.CreatedAtUtc DESC, th.TransactionId DESC;
+END;
+GO
+
 CREATE OR ALTER PROCEDURE dbo.usp_CreateCustomerAccount
     @FullName          NVARCHAR(100),
     @PANNumber         VARCHAR(10),
     @MobileNo          VARCHAR(15),
     @AccountType       VARCHAR(20),
     @InitialDeposit    DECIMAL(19,4),
-    @BranchId          INT,
+    @BranchCode        VARCHAR(20) = 'DEL-01',
     @ActorUserId       INT,
     @NewAccountNumber  VARCHAR(20) OUTPUT,
     @StatusCode        INT OUTPUT,
@@ -1830,10 +1905,11 @@ BEGIN
         RETURN;
     END
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Branches WHERE BranchId = @BranchId AND IsActive = 1)
+    DECLARE @BranchId INT = (SELECT BranchId FROM dbo.Branches WHERE BranchCode = @BranchCode AND IsActive = 1);
+    IF @BranchId IS NULL
     BEGIN
         SET @StatusCode = 1;
-        SET @StatusMessage = 'Invalid or inactive branch.';
+        SET @StatusMessage = 'Invalid or inactive branch code.';
         RETURN;
     END
 
