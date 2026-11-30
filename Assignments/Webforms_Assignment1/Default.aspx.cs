@@ -37,7 +37,7 @@ namespace Webforms_Assignment1
                 lblFlaggedCount.Text = summary.FlaggedCount.ToString();
                 lblActiveAccounts.Text = summary.ActiveAccountsCount.ToString();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 lblTotalDeposits.Text = "0.00";
                 lblTotalWithdrawals.Text = "0.00";
@@ -70,7 +70,7 @@ namespace Webforms_Assignment1
                 ddlTargetAccount.DataBind();
                 ddlTargetAccount.Items.Insert(0, new ListItem("-- Select Target Beneficiary Account --", ""));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 ShowAlert("Failed to load accounts: " + ex.Message, false);
             }
@@ -227,7 +227,7 @@ namespace Webforms_Assignment1
                 gvTransactions.DataSource = dt;
                 gvTransactions.DataBind();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'>Error loading ledger: {ex.Message}</div>";
             }
@@ -331,7 +331,7 @@ namespace Webforms_Assignment1
                     lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'><strong>Review Failed:</strong> {result.StatusMessage}</div>";
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'><strong>Exception:</strong> {ex.Message}</div>";
             }
@@ -359,7 +359,7 @@ namespace Webforms_Assignment1
                     lblGridMessage.Text = $"<div class='alert alert-warning py-1 small mb-2'><strong>Action Blocked:</strong> {result.StatusMessage}</div>";
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'><strong>Error:</strong> {ex.Message}</div>";
             }
