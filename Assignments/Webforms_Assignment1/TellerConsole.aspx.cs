@@ -71,7 +71,9 @@ namespace Webforms_Assignment1
         {
             try
             {
-                if (AuthSession.HasPermission("REPORT.BRANCH.READ"))
+                if (AuthSession.HasPermission("REPORT.BRANCH.READ")
+                    || AuthSession.HasPermission("TXN.READ_BRANCH")
+                    || AuthSession.HasPermission("TXN.READ_ALL"))
                 {
                     ReconciliationRow report = _ledgerBLL.GetReconciliationReport();
                     lblTotalCredits.Text = report.TotalCredits.ToString("N2");
