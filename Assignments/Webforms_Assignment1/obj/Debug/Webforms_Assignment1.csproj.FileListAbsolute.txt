@@ -70,3 +70,6 @@ D:\avi\C#\Assignments\Webforms_Assignment1\obj\Debug\Webforms_Assignment1.csproj
 D:\avi\C#\Assignments\Webforms_Assignment1\obj\Debug\Webforms.668613F7.Up2Date
 D:\avi\C#\Assignments\Webforms_Assignment1\obj\Debug\Webforms_Assignment1.dll
 D:\avi\C#\Assignments\Webforms_Assignment1\obj\Debug\Webforms_Assignment1.pdb
+D:\avi\C#\Assignments\Webforms_Assignment1\bin\Otp.NET.dll
+D:\avi\C#\Assignments\Webforms_Assignment1\bin\QRCoder.dll
+D:\avi\C#\Assignments\Webforms_Assignment1\bin\QRCoder.xml
