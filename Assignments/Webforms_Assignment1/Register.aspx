@@ -33,14 +33,17 @@
                 <asp:Panel ID="pnlRegisterForm" runat="server" Visible="true">
                 <div class="row g-3">
                     <div class="col-12">
-                        <label for="<%= ddlRequestedRole.ClientID %>" class="form-label fw-semibold small">Requested Role</label>
-                        <asp:DropDownList ID="ddlRequestedRole" runat="server" CssClass="form-select">
-                            <asp:ListItem Text="Customer (Instant Activation)" Value="Customer" Selected="True" />
-                            <asp:ListItem Text="Teller (Supervisor / BranchManager Approval)" Value="Teller" />
-                            <asp:ListItem Text="Supervisor (BranchManager Approval)" Value="Supervisor" />
-                            <asp:ListItem Text="BranchManager (Admin Approval)" Value="BranchManager" />
-                            <asp:ListItem Text="Auditor (Admin Approval)" Value="Auditor" />
+                        <label for="<%= ddlRole.ClientID %>" class="form-label fw-semibold small">Account / Staff Role</label>
+                        <asp:DropDownList ID="ddlRole" runat="server" CssClass="form-select">
+                            <asp:ListItem Text="Customer (Instant Self-Service Activation)" Value="Customer" Selected="True" />
+                            <asp:ListItem Text="Teller (Requires Supervisor / Branch Manager Approval)" Value="Teller" />
+                            <asp:ListItem Text="Supervisor (Requires Branch Manager Approval)" Value="Supervisor" />
+                            <asp:ListItem Text="Branch Manager (Requires Admin Approval)" Value="BranchManager" />
+                            <asp:ListItem Text="Auditor (Requires Admin Approval)" Value="Auditor" />
                         </asp:DropDownList>
+                        <div class="form-text small text-muted">
+                            Approval Hierarchy: Customers activate immediately | Teller -> Supervisor / Branch Manager | Supervisor -> Branch Manager | Branch Manager / Auditor -> Security / System Admin.
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <label for="<%= txtFullName.ClientID %>" class="form-label fw-semibold small">Full Name</label>
