@@ -65,7 +65,7 @@
                         <asp:PlaceHolder ID="phNavCustomerPortal" runat="server" Visible="false">
                             <a id="navCustomerPortal" runat="server" href="~/CustomerPortal.aspx" class="vp-nav-link">
                                 <i class="bi bi-wallet2"></i>
-                                <span>Self-Service Portal</span>
+                                <span>My Account &amp; Transfer</span>
                             </a>
                         </asp:PlaceHolder>
 
@@ -79,7 +79,7 @@
                         <asp:PlaceHolder ID="phNavAccounts" runat="server" Visible="false">
                             <a id="navAccounts" runat="server" href="~/Accounts.aspx" class="vp-nav-link">
                                 <i class="bi bi-bank"></i>
-                                <span>Accounts &amp; Recon</span>
+                                <span>Accounts &amp; Create Account</span>
                             </a>
                         </asp:PlaceHolder>
 
