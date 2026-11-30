@@ -70,7 +70,7 @@ namespace Webforms_Assignment1
                 ddlTargetAccount.DataBind();
                 ddlTargetAccount.Items.Insert(0, new ListItem("-- Select Target Beneficiary Account --", ""));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 ShowAlert("Failed to load accounts: " + ex.Message, false);
             }
@@ -227,7 +227,7 @@ namespace Webforms_Assignment1
                 gvTransactions.DataSource = dt;
                 gvTransactions.DataBind();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 lblGridMessage.Text = $"<div class='alert alert-danger py-1 small mb-2'>Error loading ledger: {ex.Message}</div>";
             }
