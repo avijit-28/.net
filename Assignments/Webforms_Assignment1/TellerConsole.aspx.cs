@@ -17,6 +17,12 @@ namespace Webforms_Assignment1
         {
             AuthSession.RequireAuth();
 
+            if (string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect("~/CustomerPortal.aspx", true);
+                return;
+            }
+
             if (!HasAnyTellerAccess())
             {
                 Response.Redirect("~/Error.aspx?code=403", true);
