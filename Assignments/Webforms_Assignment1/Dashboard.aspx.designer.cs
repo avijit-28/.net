@@ -24,12 +24,14 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Label lblMyAccountsCount;
         protected global::System.Web.UI.WebControls.Label lblMyTotalBalance;
         protected global::System.Web.UI.WebControls.Label lblMfaStatusBadge;
+        protected global::System.Web.UI.WebControls.Panel pnlModCustomerPortal;
         protected global::System.Web.UI.WebControls.Panel pnlModTeller;
         protected global::System.Web.UI.WebControls.Panel pnlModAccounts;
         protected global::System.Web.UI.WebControls.Panel pnlModApprovals;
         protected global::System.Web.UI.WebControls.Panel pnlModAudit;
         protected global::System.Web.UI.WebControls.Panel pnlModUsers;
         protected global::System.Web.UI.WebControls.Panel pnlRecentTxns;
+        protected global::System.Web.UI.WebControls.HyperLink lnkRecentTxnsViewAll;
         protected global::System.Web.UI.WebControls.GridView gvRecentTxns;
         protected global::System.Web.UI.WebControls.GridView gvRecentSecurity;
     }
