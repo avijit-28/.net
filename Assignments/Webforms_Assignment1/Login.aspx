@@ -6,7 +6,7 @@
             <div class="vp-auth-header">
                 <div class="d-flex align-items-center gap-2 mb-1">
                     <i class="bi bi-shield-lock-fill fs-4 text-info"></i>
-                    <h4 class="fw-bold mb-0">Sign In to VaultPulse</h4>
+                    <h4 class="fw-bold mb-0">Sign In to FinShield</h4>
                 </div>
                 <p class="small mb-0 opacity-75">Enter your credentials to access core banking operations.</p>
             </div>
@@ -24,7 +24,7 @@
 
                 <div class="mb-3">
                     <label for="<%= txtUsername.ClientID %>" class="form-label fw-semibold small">Username or Email</label>
-                    <asp:TextBox ID="txtUsername" runat="server" CssClass="form-control" MaxLength="100" autocomplete="username" placeholder="e.g. teller1 or user@vaultpulse.in" />
+                    <asp:TextBox ID="txtUsername" runat="server" CssClass="form-control" MaxLength="100" autocomplete="username" placeholder="e.g. teller1 or user@finshield.in" />
                     <asp:RequiredFieldValidator ID="rfvUsername" runat="server" ControlToValidate="txtUsername"
                         ErrorMessage="Username or email is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                 </div>
