@@ -75,24 +75,6 @@ namespace Webforms_Assignment1.Models
         public int TopN { get; set; } = 200;
     }
 
-    public class AuditEventRecord
-    {
-        public long AuditEventId { get; set; }
-        public DateTime OccurredAtUtc { get; set; }
-        public int? ActorUserId { get; set; }
-        public string ActorUsername { get; set; }
-        public string ActorRoleSnapshot { get; set; }
-        public int? BranchId { get; set; }
-        public string ActionCode { get; set; }
-        public string EntityType { get; set; }
-        public string EntityId { get; set; }
-        public string CorrelationId { get; set; }
-        public string Outcome { get; set; }
-        public string ReasonCode { get; set; }
-        public string SourceIp { get; set; }
-        public string DetailsJson { get; set; }
-    }
-
     public class BranchInfo
     {
         public int BranchId { get; set; }
