@@ -76,10 +76,10 @@
                         <label for="<%= txtVerifyCode.ClientID %>" class="form-label fw-semibold small">Authenticator Code</label>
                         <asp:TextBox ID="txtVerifyCode" runat="server" CssClass="form-control font-mono text-center fs-5" MaxLength="6" autocomplete="one-time-code" placeholder="000000" />
                         <asp:RequiredFieldValidator ID="rfvVerifyCode" runat="server" ControlToValidate="txtVerifyCode"
-                            ErrorMessage="Enter the 6-digit code from your app." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Enter the 6-digit code from your app." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:RegularExpressionValidator ID="revVerifyCode" runat="server" ControlToValidate="txtVerifyCode"
                             ValidationExpression="^\d{6}$"
-                            ErrorMessage="Code must be exactly 6 digits." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Code must be exactly 6 digits." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
                     <div class="col-sm-6">
                         <asp:Button ID="btnVerifyEnable" runat="server" Text="Verify &amp; Enable MFA" CssClass="btn vp-btn-submit w-100 py-2" OnClick="btnVerifyEnable_Click" />
