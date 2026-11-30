@@ -441,7 +441,7 @@ namespace Webforms_Assignment1.DAL
             string mobileNo,
             string accountType,
             decimal initialDeposit,
-            int branchId,
+            string branchCode,
             int actorUserId)
         {
             var result = new LedgerTransactionResult();
@@ -464,7 +464,8 @@ namespace Webforms_Assignment1.DAL
                 };
                 cmd.Parameters.Add(pDeposit);
 
-                cmd.Parameters.Add("@BranchId", SqlDbType.Int).Value = branchId;
+                cmd.Parameters.Add("@BranchCode", SqlDbType.VarChar, 20).Value =
+                    string.IsNullOrWhiteSpace(branchCode) ? "DEL-01" : branchCode.Trim();
                 cmd.Parameters.Add("@ActorUserId", SqlDbType.Int).Value = actorUserId;
 
                 SqlParameter pAccNo = new SqlParameter("@NewAccountNumber", SqlDbType.VarChar, 20)
