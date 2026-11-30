@@ -69,7 +69,7 @@
                             <asp:DropDownList ID="ddlSourceAccount" runat="server" CssClass="form-select" />
                             <asp:RequiredFieldValidator ID="rfvSource" runat="server" ControlToValidate="ddlSourceAccount"
                                 InitialValue="" ErrorMessage="Please select your source account."
-                                CssClass="text-danger small d-block mt-1" Display="Dynamic" ValidationGroup="CustTransfer" />
+                                CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustTransfer" />
                         </div>
 
                         <div class="mb-3">
@@ -77,24 +77,24 @@
                             <asp:DropDownList ID="ddlTargetAccount" runat="server" CssClass="form-select" />
                             <asp:RequiredFieldValidator ID="rfvTarget" runat="server" ControlToValidate="ddlTargetAccount"
                                 InitialValue="" ErrorMessage="Please select a beneficiary account."
-                                CssClass="text-danger small d-block mt-1" Display="Dynamic" ValidationGroup="CustTransfer" />
+                                CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustTransfer" />
                             <asp:CompareValidator ID="cvSelfTransfer" runat="server"
                                 ControlToValidate="ddlTargetAccount" ControlToCompare="ddlSourceAccount"
                                 Operator="NotEqual" Type="String"
                                 ErrorMessage="Source and beneficiary accounts cannot be the same."
-                                CssClass="text-danger small d-block mt-1" Display="Dynamic" ValidationGroup="CustTransfer" />
+                                CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustTransfer" />
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Amount (&#8377; INR)</label>
                             <asp:TextBox ID="txtAmount" runat="server" CssClass="form-control font-mono" placeholder="0.00" />
                             <asp:RequiredFieldValidator ID="rfvAmount" runat="server" ControlToValidate="txtAmount"
-                                ErrorMessage="Amount is required." CssClass="text-danger small d-block mt-1"
+                                ErrorMessage="Amount is required." CssClass="text-danger small vp-val-msg"
                                 Display="Dynamic" ValidationGroup="CustTransfer" />
                             <asp:RegularExpressionValidator ID="revAmount" runat="server" ControlToValidate="txtAmount"
                                 ValidationExpression="^\d+(\.\d{1,4})?$"
                                 ErrorMessage="Enter a valid positive amount (up to 4 decimals)."
-                                CssClass="text-danger small d-block mt-1" Display="Dynamic" ValidationGroup="CustTransfer" />
+                                CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustTransfer" />
                         </div>
 
                         <div class="mb-3">
