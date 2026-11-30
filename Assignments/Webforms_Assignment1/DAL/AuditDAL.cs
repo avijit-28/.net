@@ -102,7 +102,7 @@ namespace Webforms_Assignment1.DAL
                             Outcome = reader["Outcome"].ToString(),
                             ReasonCode = reader["ReasonCode"] != DBNull.Value ? reader["ReasonCode"].ToString() : null,
                             SourceIp = reader["SourceIp"] != DBNull.Value ? reader["SourceIp"].ToString() : null,
-                            DetailsJson = reader["DetailsJson"] != DBNull.Value ? reader["DetailsJson"].ToString() : null
+                            Details = reader["DetailsJson"] != DBNull.Value ? reader["DetailsJson"].ToString() : null
                         });
                     }
                 }
