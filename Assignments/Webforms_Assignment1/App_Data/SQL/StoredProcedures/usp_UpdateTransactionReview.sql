@@ -5,7 +5,7 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 --====================================================================================================
-CREATE   PROCEDURE dbo.usp_UpdateTransactionReview
+CREATE OR ALTER PROCEDURE dbo.usp_UpdateTransactionReview
     @TxnId INT,
     @NewApprovalStatus VARCHAR(20), -- 'Posted', 'Reversed', 'Flagged'
     @NewRemarks NVARCHAR(255),
@@ -122,4 +122,5 @@ BEGIN
     END CATCH
 END;
 GO
+
 
