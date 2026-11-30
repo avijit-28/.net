@@ -1,420 +1,202 @@
-﻿<%@ Page Title="Core Branch Teller Console" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="Webforms_Assignment1._Default" %>
+﻿<%@ Page Title="VaultPulse Core Banking Portal" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="Webforms_Assignment1._Default" %>
 
 <asp:Content ID="BodyContent" ContentPlaceHolderID="MainContent" runat="server">
     <div class="py-2">
 
-        <!-- Top Title Bar -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <!-- Optional Unauthorized / Status Alert -->
+        <asp:Panel ID="pnlNotice" runat="server" Visible="false" CssClass="alert alert-warning d-flex align-items-center justify-content-between shadow-sm mb-4" role="alert">
             <div>
-                <h4 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-                    <span>Retail Branch Teller & Fund Transfer Ledger</span>
-                </h4>
-                <p class="text-muted small mb-0">Process deposits, withdrawals, intra-bank transfers, and audit transactions with zero page flicker.</p>
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <asp:Label ID="lblNotice" runat="server" />
             </div>
-            <div class="d-flex gap-2 mt-2 mt-md-0">
-                <span class="badge bg-white text-dark border px-3 py-2 shadow-sm font-mono">
-                    <i class="bi bi-calendar3 me-1 text-primary"></i><%: DateTime.Now.ToString("dd MMM yyyy") %>
-                </span>
-                <span class="badge bg-white text-dark border px-3 py-2 shadow-sm font-mono">
-                    <i class="bi bi-clock me-1 text-primary"></i><span id="liveClock"><%: DateTime.Now.ToString("HH:mm") %></span>
-                </span>
+            <a runat="server" href="~/Dashboard.aspx" class="btn btn-sm btn-outline-dark ms-3">Return to Dashboard</a>
+        </asp:Panel>
+
+        <!-- Hero Overview Banner -->
+        <div class="vp-hero-banner mb-4">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: rgba(255,255,255,0.14); font-size:0.8rem; font-weight:600;">
+                        <i class="bi bi-shield-lock-fill text-info"></i>
+                        <span>Enterprise Retail Banking &amp; Double-Entry Ledger</span>
+                    </div>
+                    <h2 class="fw-bold mb-2">Welcome to VaultPulse Core Banking Operations</h2>
+                    <p class="mb-0 opacity-75" style="max-width: 680px;">
+                        A secure, role-based banking platform featuring maker-checker transaction approvals, idempotent double-entry ledger posting, TOTP multi-factor authentication, and immutable audit trails.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <asp:PlaceHolder ID="phHeroAnon" runat="server" Visible="true">
+                        <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                            <a runat="server" href="~/Login.aspx" class="btn btn-light fw-bold px-4 py-2 text-primary">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                            </a>
+                            <a runat="server" href="~/Register.aspx" class="btn btn-outline-light fw-semibold px-4 py-2">
+                                <i class="bi bi-person-plus me-1"></i>Register
+                            </a>
+                        </div>
+                        <div class="small mt-2 opacity-75">Sign in to access branch teller &amp; ledger modules</div>
+                    </asp:PlaceHolder>
+
+                    <asp:PlaceHolder ID="phHeroAuth" runat="server" Visible="false">
+                        <div class="d-flex flex-column align-items-lg-end gap-2">
+                            <div class="small opacity-75">
+                                Signed in as <strong><asp:Label ID="lblHeroUser" runat="server" /></strong>
+                            </div>
+                            <a runat="server" href="~/Dashboard.aspx" class="btn btn-light fw-bold px-4 py-2 text-primary">
+                                <i class="bi bi-speedometer2 me-1"></i>Go to My Dashboard
+                            </a>
+                        </div>
+                    </asp:PlaceHolder>
+                </div>
             </div>
         </div>
 
-        <!-- ZONE 1: upSummary (Branch KPI Metrics Banner) -->
-        <asp:UpdatePanel ID="upSummary" runat="server" UpdateMode="Conditional">
-            <ContentTemplate>
-                <div class="row g-3 mb-4">
-                    <!-- Total Deposits -->
-                    <div class="col-sm-6 col-xl-3">
-                        <div class="vp-kpi-card vp-kpi-deposit d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="vp-kpi-title text-success">Total Posted Deposits</div>
-                                <div class="vp-kpi-value text-success font-mono">
-                                    ₹<asp:Label ID="lblTotalDeposits" runat="server" Text="0.00" />
-                                </div>
-                                <small class="text-muted" style="font-size:0.75rem;"><i class="bi bi-arrow-down-left text-success"></i> Real-time Inflow</small>
-                            </div>
-                            <div class="vp-kpi-icon-wrapper">
-                                <i class="bi bi-box-arrow-in-down-left"></i>
-                            </div>
-                        </div>
-                    </div>
+        <!-- Module Directory Header -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold text-dark mb-1">Core Banking Modules</h5>
+                <p class="text-muted small mb-0">Select any module below to open it. Unauthenticated requests will prompt you to sign in first.</p>
+            </div>
+            <span class="badge bg-white text-dark border px-3 py-2 font-mono">
+                <i class="bi bi-lock-fill text-primary me-1"></i>
+                <asp:Label ID="lblAuthBadge" runat="server" Text="Guest Session" />
+            </span>
+        </div>
 
-                    <!-- Total Withdrawals -->
-                    <div class="col-sm-6 col-xl-3">
-                        <div class="vp-kpi-card vp-kpi-withdrawal d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="vp-kpi-title text-primary">Total Debits & Transfers</div>
-                                <div class="vp-kpi-value text-primary font-mono">
-                                    ₹<asp:Label ID="lblTotalWithdrawals" runat="server" Text="0.00" />
-                                </div>
-                                <small class="text-muted" style="font-size:0.75rem;"><i class="bi bi-arrow-up-right text-primary"></i> Real-time Outflow</small>
+        <!-- Clickable Module Cards -->
+        <div class="row g-4">
+            <!-- 1. Teller Counter -->
+            <div class="col-md-6 col-xl-4">
+                <asp:LinkButton ID="lnkTellerCounter" runat="server" CssClass="vp-module-card" CommandArgument="~/TellerConsole.aspx" OnClick="ModuleCard_Click">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="vp-module-icon vp-icon-blue">
+                                <i class="bi bi-cash-coin"></i>
                             </div>
-                            <div class="vp-kpi-icon-wrapper">
-                                <i class="bi bi-box-arrow-up-right"></i>
-                            </div>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Front Office</span>
                         </div>
+                        <h5 class="fw-bold text-dark mb-2">Teller Counter</h5>
+                        <p class="text-muted small mb-3">
+                            Process branch cash deposits, withdrawals, and real-time balance checks with daily limit enforcement and idempotency protection.
+                        </p>
                     </div>
-
-                    <!-- Flagged High-Value -->
-                    <div class="col-sm-6 col-xl-3">
-                        <div class="vp-kpi-card vp-kpi-flagged d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="vp-kpi-title text-warning">Flagged Review Queue</div>
-                                <div class="vp-kpi-value text-warning font-mono d-flex align-items-baseline gap-2">
-                                    <asp:Label ID="lblFlaggedCount" runat="server" Text="0" />
-                                    <span class="badge bg-warning text-dark small" style="font-size:0.7rem;">&gt; ₹50,000</span>
-                                </div>
-                                <small class="text-muted" style="font-size:0.75rem;"><i class="bi bi-shield-exclamation text-warning"></i> Supervisor Audit Required</small>
-                            </div>
-                            <div class="vp-kpi-icon-wrapper">
-                                <i class="bi bi-shield-exclamation"></i>
-                            </div>
-                        </div>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small fw-semibold text-primary">
+                        <span>Open Teller Counter</span>
+                        <i class="bi bi-arrow-right"></i>
                     </div>
+                </asp:LinkButton>
+            </div>
 
-                    <!-- Active Accounts -->
-                    <div class="col-sm-6 col-xl-3">
-                        <div class="vp-kpi-card vp-kpi-accounts d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="vp-kpi-title" style="color:#7c3aed;">Active Accounts</div>
-                                <div class="vp-kpi-value font-mono" style="color:#7c3aed;">
-                                    <asp:Label ID="lblActiveAccounts" runat="server" Text="0" />
-                                </div>
-                                <small class="text-muted" style="font-size:0.75rem;"><i class="bi bi-check-circle-fill text-success"></i> Branch Verified</small>
-                            </div>
-                            <div class="vp-kpi-icon-wrapper">
+            <!-- 2. Accounts -->
+            <div class="col-md-6 col-xl-4">
+                <asp:LinkButton ID="lnkAccounts" runat="server" CssClass="vp-module-card" CommandArgument="~/Accounts.aspx" OnClick="ModuleCard_Click">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="vp-module-icon vp-icon-teal">
                                 <i class="bi bi-bank"></i>
                             </div>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Directory &amp; Recon</span>
                         </div>
+                        <h5 class="fw-bold text-dark mb-2">Accounts</h5>
+                        <p class="text-muted small mb-3">
+                            View branch customer accounts, manage account freeze/unfreeze controls, and verify account balances against double-entry ledger sums.
+                        </p>
                     </div>
-                </div>
-            </ContentTemplate>
-        </asp:UpdatePanel>
-
-        <!-- ZONE 2: upEntry (Teller Transaction Entry & Dynamic Account Info) -->
-        <asp:UpdatePanel ID="upEntry" runat="server" UpdateMode="Conditional">
-            <ContentTemplate>
-                <div class="card shadow-sm border-0 mb-4" style="border-radius:12px; overflow:hidden;">
-                    <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary px-2 py-1"><i class="bi bi-send-fill"></i></span>
-                            <h6 class="fw-bold mb-0 text-dark">Process Teller Transaction</h6>
-                        </div>
-                        <span class="text-muted small">ACID Atomic Transaction with Concurrency Lock</span>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small fw-semibold text-primary">
+                        <span>Open Accounts Directory</span>
+                        <i class="bi bi-arrow-right"></i>
                     </div>
+                </asp:LinkButton>
+            </div>
 
-                    <div class="card-body p-4 bg-white">
-
-                        <!-- Dynamic Account Info Banner -->
-                        <asp:Panel ID="pnlAccountBanner" runat="server" Visible="false" CssClass="vp-account-snapshot mb-4">
-                            <div class="row g-2 align-items-center">
-                                <div class="col-md-3 vp-snapshot-item">
-                                    <small class="text-muted d-block text-uppercase fw-bold" style="font-size:0.7rem;">Account Holder</small>
-                                    <div class="fw-bold text-dark fs-6"><asp:Label ID="lblBannerCustomer" runat="server" /></div>
-                                    <span class="badge bg-secondary font-mono mt-1" style="font-size:0.7rem;">PAN: <asp:Label ID="lblBannerPAN" runat="server" /></span>
-                                </div>
-                                <div class="col-md-2 vp-snapshot-item">
-                                    <small class="text-muted d-block text-uppercase fw-bold" style="font-size:0.7rem;">Type</small>
-                                    <span class="badge bg-primary px-2 py-1 mt-1"><asp:Label ID="lblBannerType" runat="server" /></span>
-                                </div>
-                                <div class="col-md-3 vp-snapshot-item">
-                                    <small class="text-muted d-block text-uppercase fw-bold" style="font-size:0.7rem;">Available Balance</small>
-                                    <div class="fs-4 fw-bold text-success font-mono mt-1">₹<asp:Label ID="lblBannerBalance" runat="server" /></div>
-                                </div>
-                                <div class="col-md-4 vp-snapshot-item border-0">
-                                    <small class="text-muted d-block text-uppercase fw-bold" style="font-size:0.7rem;">Daily Limit Remaining Today</small>
-                                    <div class="fs-5 fw-bold text-danger font-mono mt-1">₹<asp:Label ID="lblBannerDailyLimit" runat="server" /></div>
-                                    <small class="text-muted" style="font-size:0.75rem;">(Max Limit: ₹<asp:Label ID="lblBannerMaxLimit" runat="server" />)</small>
-                                </div>
+            <!-- 3. Fund Transfer -->
+            <div class="col-md-6 col-xl-4">
+                <asp:LinkButton ID="lnkFundTransfer" runat="server" CssClass="vp-module-card" CommandArgument="~/TellerConsole.aspx?mode=Transfer" OnClick="ModuleCard_Click">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="vp-module-icon vp-icon-emerald">
+                                <i class="bi bi-arrow-left-right"></i>
                             </div>
-                        </asp:Panel>
-
-                        <!-- Transaction Form Row -->
-                        <div class="row g-3">
-                            <!-- Source Account -->
-                            <div class="col-lg-4 col-md-6">
-                                <label class="form-label fw-bold text-secondary small text-uppercase">Source Account <span class="text-danger">*</span></label>
-                                <asp:DropDownList ID="ddlSourceAccount" runat="server" CssClass="form-select shadow-sm" AutoPostBack="true" 
-                                    OnSelectedIndexChanged="ddlSourceAccount_SelectedIndexChanged">
-                                </asp:DropDownList>
-                                <asp:RequiredFieldValidator ID="rfvSourceAccount" runat="server" ControlToValidate="ddlSourceAccount" 
-                                    InitialValue="" ErrorMessage="Please select a source account." CssClass="text-danger small mt-1 d-block" 
-                                    Display="Dynamic" ValidationGroup="vgEntry" />
-                            </div>
-
-                            <!-- Transaction Type (Fintech Segmented Toggle) -->
-                            <div class="col-lg-4 col-md-6">
-                                <label class="form-label fw-bold text-secondary small text-uppercase">Transaction Type <span class="text-danger">*</span></label>
-                                <div class="vp-segmented-radios">
-                                    <asp:RadioButtonList ID="rblTxnType" runat="server" RepeatDirection="Horizontal"
-                                        AutoPostBack="true" OnSelectedIndexChanged="rblTxnType_SelectedIndexChanged">
-                                        <asp:ListItem Text="Deposit" Value="Deposit" Selected="True" />
-                                        <asp:ListItem Text="Withdrawal" Value="Withdrawal" />
-                                        <asp:ListItem Text="Transfer" Value="Transfer" />
-                                    </asp:RadioButtonList>
-                                </div>
-                            </div>
-
-                            <!-- Target Beneficiary Account (Conditional for Transfer) -->
-                            <div class="col-lg-4 col-md-12" id="divTargetAccount" runat="server" visible="false">
-                                <label class="form-label fw-bold text-primary small text-uppercase">Target Beneficiary Account <span class="text-danger">*</span></label>
-                                <asp:DropDownList ID="ddlTargetAccount" runat="server" CssClass="form-select border-primary shadow-sm">
-                                </asp:DropDownList>
-                                <asp:RequiredFieldValidator ID="rfvTargetAccount" runat="server" ControlToValidate="ddlTargetAccount" 
-                                    InitialValue="" ErrorMessage="Target beneficiary account is required for transfer." 
-                                    CssClass="text-danger small mt-1 d-block" Display="Dynamic" ValidationGroup="vgEntry" Enabled="false" />
-                                <asp:CompareValidator ID="cvTargetAccount" runat="server" ControlToValidate="ddlTargetAccount" 
-                                    ControlToCompare="ddlSourceAccount" Operator="NotEqual" Type="String" 
-                                    ErrorMessage="Self-Transfer Blocked: Target account cannot be identical to source account." 
-                                    CssClass="text-danger small mt-1 d-block" Display="Dynamic" ValidationGroup="vgEntry" Enabled="false" />
-                            </div>
-
-                            <!-- Amount -->
-                            <div class="col-lg-3 col-md-6">
-                                <label class="form-label fw-bold text-secondary small text-uppercase">Amount (₹) <span class="text-danger">*</span></label>
-                                <div class="input-group shadow-sm">
-                                    <span class="input-group-text bg-light fw-bold text-muted">₹</span>
-                                    <asp:TextBox ID="txtAmount" runat="server" CssClass="form-control fw-bold font-mono" placeholder="0.00" TextMode="Number" step="0.01" />
-                                </div>
-                                <asp:RequiredFieldValidator ID="rfvAmount" runat="server" ControlToValidate="txtAmount" 
-                                    ErrorMessage="Amount is mandatory." CssClass="text-danger small mt-1 d-block" Display="Dynamic" ValidationGroup="vgEntry" />
-                                <asp:RangeValidator ID="rvAmount" runat="server" ControlToValidate="txtAmount" Type="Double" 
-                                    MinimumValue="1.00" MaximumValue="10000000.00" 
-                                    ErrorMessage="Amount must be between ₹1.00 and ₹1,00,00,000.00." 
-                                    CssClass="text-danger small mt-1 d-block" Display="Dynamic" ValidationGroup="vgEntry" />
-                            </div>
-
-                            <!-- Remarks -->
-                            <div class="col-lg-6 col-md-6">
-                                <label class="form-label fw-bold text-secondary small text-uppercase">Narration / Remarks</label>
-                                <asp:TextBox ID="txtRemarks" runat="server" CssClass="form-control shadow-sm" placeholder="E.g., Cash deposit / Bill payment" MaxLength="250" />
-                            </div>
-
-                            <!-- Submit Button -->
-                            <div class="col-lg-3 col-md-12 d-flex align-items-end">
-                                <asp:Button ID="btnSubmitTxn" runat="server" Text="⚡ Post Transaction" CssClass="btn vp-btn-submit w-100 py-2" 
-                                    ValidationGroup="vgEntry" OnClick="btnSubmitTxn_Click" />
-                            </div>
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">ACID Ledger</span>
                         </div>
-
-                        <!-- Status Alert Message Banner -->
-                        <asp:Panel ID="pnlStatus" runat="server" Visible="false" CssClass="mt-3">
-                            <div class="alert alert-dismissible fade show mb-0 shadow-sm" id="divAlertClass" runat="server" role="alert">
-                                <asp:Literal ID="litStatusMessage" runat="server" />
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                        </asp:Panel>
-
+                        <h5 class="fw-bold text-dark mb-2">Fund Transfer</h5>
+                        <p class="text-muted small mb-3">
+                            Execute intra-bank transfers with balanced debit/credit ledger entries, self-transfer prevention, and automatic high-value risk flagging.
+                        </p>
                     </div>
-                </div>
-
-                <!-- UpdateProgress Backdrop Spinner -->
-                <asp:UpdateProgress ID="upProgressEntry" runat="server" AssociatedUpdatePanelID="upEntry">
-                    <ProgressTemplate>
-                        <div class="vp-progress-overlay">
-                            <div class="vp-progress-card">
-                                <div class="spinner-border text-primary" role="status" style="width: 2.2rem; height: 2.2rem;">
-                                    <span class="visually-hidden">Loading...</span>
-                                </div>
-                                <div>
-                                    <div class="fw-bold text-dark">Processing Transaction</div>
-                                    <small class="text-muted">Acquiring row lock & executing ACID ledger commit...</small>
-                                </div>
-                            </div>
-                        </div>
-                    </ProgressTemplate>
-                </asp:UpdateProgress>
-            </ContentTemplate>
-        </asp:UpdatePanel>
-
-        <!-- ZONE 3: upGrid (Live Ledger Entries, Filters, Sorting, Paging & Review) -->
-        <asp:UpdatePanel ID="upGrid" runat="server" UpdateMode="Conditional">
-            <ContentTemplate>
-                <div class="vp-table-card">
-                    <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-secondary px-2 py-1"><i class="bi bi-journal-check"></i></span>
-                            <h6 class="fw-bold mb-0 text-dark">Live Audit Ledger & Supervisor Verification</h6>
-                        </div>
-                        <span class="badge bg-light text-dark border px-3 py-1 font-mono">Auto-Sync Enabled</span>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small fw-semibold text-primary">
+                        <span>Initiate Fund Transfer</span>
+                        <i class="bi bi-arrow-right"></i>
                     </div>
+                </asp:LinkButton>
+            </div>
 
-                    <div class="p-3 bg-white">
-                        <!-- Ledger Filters Row -->
-                        <div class="row g-2 mb-3 align-items-end p-3 rounded" style="background-color:#f8fafc; border:1px solid #e2e8f0;">
-                            <div class="col-md-3">
-                                <label class="form-label small fw-bold text-secondary mb-1">Search Account</label>
-                                <div class="input-group input-group-sm">
-                                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                                    <asp:TextBox ID="txtFilterAccount" runat="server" CssClass="form-control" placeholder="Acc No..." />
-                                </div>
+            <!-- 4. Approvals Queue -->
+            <div class="col-md-6 col-xl-4">
+                <asp:LinkButton ID="lnkApprovals" runat="server" CssClass="vp-module-card" CommandArgument="~/Approvals.aspx" OnClick="ModuleCard_Click">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="vp-module-icon vp-icon-amber">
+                                <i class="bi bi-check2-square"></i>
                             </div>
-                            <div class="col-md-2">
-                                <label class="form-label small fw-bold text-secondary mb-1">Type</label>
-                                <asp:DropDownList ID="ddlFilterTxnType" runat="server" CssClass="form-select form-select-sm">
-                                    <asp:ListItem Text="All Types" Value="All" />
-                                    <asp:ListItem Text="Deposit" Value="Deposit" />
-                                    <asp:ListItem Text="Withdrawal" Value="Withdrawal" />
-                                    <asp:ListItem Text="Transfer" Value="Transfer" />
-                                </asp:DropDownList>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small fw-bold text-secondary mb-1">Status</label>
-                                <asp:DropDownList ID="ddlFilterStatus" runat="server" CssClass="form-select form-select-sm">
-                                    <asp:ListItem Text="All Statuses" Value="All" />
-                                    <asp:ListItem Text="Posted (Approved)" Value="Posted" />
-                                    <asp:ListItem Text="Flagged (Review Queue)" Value="Flagged" />
-                                    <asp:ListItem Text="Reversed" Value="Reversed" />
-                                </asp:DropDownList>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label small fw-bold text-secondary mb-1">Reference No</label>
-                                <asp:TextBox ID="txtFilterRefNo" runat="server" CssClass="form-control form-control-sm" placeholder="TXN-..." />
-                            </div>
-                            <div class="col-md-3 d-flex gap-2">
-                                <asp:Button ID="btnApplyFilter" runat="server" Text="Filter Ledger" CssClass="btn btn-sm btn-primary w-50 fw-bold" OnClick="btnApplyFilter_Click" />
-                                <asp:Button ID="btnResetFilter" runat="server" Text="Reset" CssClass="btn btn-sm btn-outline-secondary w-50" OnClick="btnResetFilter_Click" />
-                            </div>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Maker-Checker</span>
                         </div>
-
-                        <!-- GridView Notification Label -->
-                        <asp:Label ID="lblGridMessage" runat="server" EnableViewState="false" />
-
-                        <!-- GridView (gvTransactions) -->
-                        <div class="table-responsive">
-                            <asp:GridView ID="gvTransactions" runat="server" AutoGenerateColumns="False" 
-                                DataKeyNames="TxnId,ApprovalStatus"
-                                AllowPaging="True" PageSize="8" AllowSorting="True"
-                                CssClass="vp-table table align-middle"
-                                OnPageIndexChanging="gvTransactions_PageIndexChanging"
-                                OnSorting="gvTransactions_Sorting"
-                                OnRowEditing="gvTransactions_RowEditing"
-                                OnRowUpdating="gvTransactions_RowUpdating"
-                                OnRowCancelingEdit="gvTransactions_RowCancelingEdit"
-                                OnRowDeleting="gvTransactions_RowDeleting">
-                                
-                                <Columns>
-                                    <%-- Reference Number --%>
-                                    <asp:BoundField DataField="ReferenceNo" HeaderText="Ref Number" SortExpression="ReferenceNo" ReadOnly="True">
-                                        <ItemStyle CssClass="font-mono small text-secondary fw-bold" />
-                                    </asp:BoundField>
-
-                                    <%-- Source Account & Customer --%>
-                                    <asp:TemplateField HeaderText="Source Account">
-                                        <ItemTemplate>
-                                            <div class="fw-bold text-dark"><%# Eval("SourceAccountNumber") %></div>
-                                            <small class="text-muted"><%# Eval("CustomerName") %></small>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
-
-                                    <%-- Target Account (If Transfer) --%>
-                                    <asp:TemplateField HeaderText="Target Beneficiary">
-                                        <ItemTemplate>
-                                            <%# Eval("TargetAccountNumber") != DBNull.Value && !string.IsNullOrEmpty(Eval("TargetAccountNumber").ToString()) 
-                                                ? "<span class='badge bg-light text-primary border font-mono'><i class='bi bi-arrow-right-short'></i> " + Eval("TargetAccountNumber") + "</span>" 
-                                                : "<span class='text-muted'>-</span>" %>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
-
-                                    <%-- Txn Type --%>
-                                    <asp:TemplateField HeaderText="Type">
-                                        <ItemTemplate>
-                                            <span class='badge <%# GetTxnTypeBadge(Eval("TxnType").ToString()) %>'>
-                                                <%# Eval("TxnType") %>
-                                            </span>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
-
-                                    <%-- Amount --%>
-                                    <asp:BoundField DataField="Amount" HeaderText="Amount (₹)" DataFormatString="{0:N2}" 
-                                        SortExpression="Amount" ReadOnly="True">
-                                        <ItemStyle HorizontalAlign="Right" CssClass="font-mono fw-bold text-end text-dark" />
-                                        <HeaderStyle HorizontalAlign="Right" CssClass="text-end" />
-                                    </asp:BoundField>
-
-                                    <%-- Closing Balance --%>
-                                    <asp:BoundField DataField="ClosingBalance" HeaderText="Closing Bal (₹)" DataFormatString="{0:N2}" 
-                                        ReadOnly="True">
-                                        <ItemStyle HorizontalAlign="Right" CssClass="font-mono text-end text-muted" />
-                                        <HeaderStyle HorizontalAlign="Right" CssClass="text-end" />
-                                    </asp:BoundField>
-
-                                    <%-- Txn Date --%>
-                                    <asp:BoundField DataField="TxnDate" HeaderText="Timestamp" DataFormatString="{0:yyyy-MM-dd HH:mm}" 
-                                        SortExpression="TxnDate" ReadOnly="True">
-                                        <ItemStyle CssClass="small text-muted font-mono" />
-                                    </asp:BoundField>
-
-                                    <%-- Approval Status with Badge / Edit Template --%>
-                                    <asp:TemplateField HeaderText="Approval Status" SortExpression="ApprovalStatus">
-                                        <ItemTemplate>
-                                            <span class='vp-badge <%# GetStatusBadge(Eval("ApprovalStatus").ToString()) %>'>
-                                                <%# Eval("ApprovalStatus") %>
-                                            </span>
-                                        </ItemTemplate>
-                                        <EditItemTemplate>
-                                            <asp:DropDownList ID="ddlEditStatus" runat="server" CssClass="form-select form-select-sm fw-bold">
-                                                <asp:ListItem Text="Posted" Value="Posted" />
-                                                <asp:ListItem Text="Flagged" Value="Flagged" />
-                                                <asp:ListItem Text="Reversed" Value="Reversed" />
-                                            </asp:DropDownList>
-                                        </EditItemTemplate>
-                                    </asp:TemplateField>
-
-                                    <%-- Remarks --%>
-                                    <asp:TemplateField HeaderText="Narration / Remarks">
-                                        <ItemTemplate>
-                                            <span class="text-truncate d-inline-block small text-secondary" style="max-width: 200px;" title='<%# Eval("Remarks") %>'>
-                                                <%# Eval("Remarks") %>
-                                            </span>
-                                        </ItemTemplate>
-                                        <EditItemTemplate>
-                                            <asp:TextBox ID="txtEditRemarks" runat="server" Text='<%# Bind("Remarks") %>' CssClass="form-control form-control-sm" MaxLength="250" />
-                                        </EditItemTemplate>
-                                    </asp:TemplateField>
-
-                                    <%-- Supervisor Action Commands --%>
-                                    <asp:TemplateField HeaderText="Supervisor Review">
-                                        <ItemTemplate>
-                                            <div class="d-flex gap-1">
-                                                <asp:LinkButton ID="btnEdit" runat="server" CommandName="Edit" CssClass="btn btn-sm btn-outline-primary py-0 px-2 small" ToolTip="Review Remarks / Status">
-                                                    <i class="bi bi-pencil-square"></i> Review
-                                                </asp:LinkButton>
-                                                <asp:LinkButton ID="btnVoid" runat="server" CommandName="Delete" CssClass="btn btn-sm btn-outline-danger py-0 px-2 small" 
-                                                    OnClientClick="return confirm('Security Check: Only unposted/flagged transactions can be voided. Posted records are immutable. Proceed?');" ToolTip="Void Transaction">
-                                                    <i class="bi bi-trash"></i> Void
-                                                </asp:LinkButton>
-                                            </div>
-                                        </ItemTemplate>
-                                        <EditItemTemplate>
-                                            <div class="d-flex gap-1">
-                                                <asp:LinkButton ID="btnUpdate" runat="server" CommandName="Update" CssClass="btn btn-sm btn-success py-0 px-2 small">
-                                                    <i class="bi bi-check-lg"></i> Save
-                                                </asp:LinkButton>
-                                                <asp:LinkButton ID="btnCancel" runat="server" CommandName="Cancel" CssClass="btn btn-sm btn-secondary py-0 px-2 small">
-                                                    <i class="bi bi-x-lg"></i> Cancel
-                                                </asp:LinkButton>
-                                            </div>
-                                        </EditItemTemplate>
-                                    </asp:TemplateField>
-                                </Columns>
-
-                                <PagerStyle CssClass="vp-table-pager" HorizontalAlign="Center" />
-                                <EmptyDataTemplate>
-                                    <div class="text-center py-5 text-muted">
-                                        <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
-                                        <div class="fw-bold text-dark">No Ledger Records Found</div>
-                                        <small>No transactions match the selected account, type or date filters.</small>
-                                    </div>
-                                </EmptyDataTemplate>
-                            </asp:GridView>
-                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Approvals Queue</h5>
+                        <p class="text-muted small mb-3">
+                            Review flagged high-value transactions, enforce strict maker-checker separation of duties, and approve or reject with audit reasons.
+                        </p>
                     </div>
-                </div>
-            </ContentTemplate>
-        </asp:UpdatePanel>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small fw-semibold text-primary">
+                        <span>Open Approvals Queue</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </div>
+                </asp:LinkButton>
+            </div>
 
+            <!-- 5. Audit Logs -->
+            <div class="col-md-6 col-xl-4">
+                <asp:LinkButton ID="lnkAuditLogs" runat="server" CssClass="vp-module-card" CommandArgument="~/AuditLogs.aspx" OnClick="ModuleCard_Click">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="vp-module-icon vp-icon-navy">
+                                <i class="bi bi-journal-text"></i>
+                            </div>
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Compliance</span>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Audit Logs</h5>
+                        <p class="text-muted small mb-3">
+                            Inspect immutable security and ledger audit events filtered by actor, action code, outcome, and correlation ID.
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small fw-semibold text-primary">
+                        <span>View Audit Logs</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </div>
+                </asp:LinkButton>
+            </div>
+
+            <!-- 6. Security & MFA -->
+            <div class="col-md-6 col-xl-4">
+                <asp:LinkButton ID="lnkSecurityMfa" runat="server" CssClass="vp-module-card" CommandArgument="~/Security.aspx" OnClick="ModuleCard_Click">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="vp-module-icon vp-icon-rose">
+                                <i class="bi bi-shield-lock"></i>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">TOTP &amp; Recovery</span>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Security &amp; MFA</h5>
+                        <p class="text-muted small mb-3">
+                            Enroll TOTP authenticator apps, manage one-time recovery codes, and review recent account authentication activity.
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small fw-semibold text-primary">
+                        <span>Manage Security &amp; MFA</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </div>
+                </asp:LinkButton>
+            </div>
+        </div>
     </div>
 </asp:Content>
