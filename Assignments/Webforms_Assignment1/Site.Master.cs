@@ -48,7 +48,7 @@ namespace Webforms_Assignment1
             lblTopBranch.Text = HttpUtility.HtmlEncode(
                 string.IsNullOrWhiteSpace(AuthSession.CurrentBranchCode) ? "DEL-01" : AuthSession.CurrentBranchCode);
 
-            bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
+            bool isCustomer = AuthSession.IsCustomer;
 
             phNavCustomerPortal.Visible = isCustomer;
 
@@ -59,6 +59,11 @@ namespace Webforms_Assignment1
                 phNavApprovals.Visible = false;
                 phNavAudit.Visible = false;
                 phNavUsers.Visible = false;
+                return;
+            }
+
+            if (!AuthSession.IsStaff)
+            {
                 return;
             }
 
