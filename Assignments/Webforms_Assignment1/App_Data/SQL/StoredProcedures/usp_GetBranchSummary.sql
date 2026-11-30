@@ -8,7 +8,7 @@ GO
 -- 9. KEEP EXISTING TELLER/BRANCH SPs WORKING CLEANLY (EXCLUDING SystemGL)
 -- =================================================================================================
 
-CREATE   PROCEDURE dbo.usp_GetBranchSummary
+CREATE OR ALTER PROCEDURE dbo.usp_GetBranchSummary
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -21,4 +21,5 @@ BEGIN
     FROM dbo.Transactions;
 END;
 GO
+
 
