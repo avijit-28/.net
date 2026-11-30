@@ -14,6 +14,7 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Panel pnlDecisionModal;
         protected global::System.Web.UI.WebControls.Label lblDecisionTitle;
         protected global::System.Web.UI.WebControls.Button btnCloseDecision;
+        protected global::System.Web.UI.WebControls.HiddenField hfDecisionType;
         protected global::System.Web.UI.WebControls.HiddenField hfDecisionTxnId;
         protected global::System.Web.UI.WebControls.HiddenField hfDecisionAction;
         protected global::System.Web.UI.WebControls.Label lblDecisionRef;
@@ -22,5 +23,8 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Button btnConfirmDecision;
         protected global::System.Web.UI.WebControls.Label lblPendingCount;
         protected global::System.Web.UI.WebControls.GridView gvApprovals;
+        protected global::System.Web.UI.WebControls.Panel pnlPendingRegs;
+        protected global::System.Web.UI.WebControls.Label lblPendingRegCount;
+        protected global::System.Web.UI.WebControls.GridView gvPendingRegistrations;
     }
 }
