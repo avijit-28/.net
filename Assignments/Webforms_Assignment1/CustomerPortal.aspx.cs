@@ -36,10 +36,12 @@ namespace Webforms_Assignment1
                 lblCustomerName.Text = string.IsNullOrWhiteSpace(AuthSession.CurrentFullName)
                     ? AuthSession.CurrentUsername
                     : AuthSession.CurrentFullName;
+                txtReqFullName.Text = lblCustomerName.Text;
                 hfIdempotencyKey.Value = Guid.NewGuid().ToString("D");
                 LoadOwnAccounts();
                 LoadBeneficiaries();
                 BindOwnTransactions();
+                BindMyAccountRequests();
             }
         }
 
@@ -167,6 +169,70 @@ namespace Webforms_Assignment1
             pnlTransferAlert.Visible = true;
             pnlTransferAlert.CssClass = success ? "alert alert-success mb-3 small" : "alert alert-danger mb-3 small";
             lblTransferAlert.Text = Server.HtmlEncode(message);
+        }
+
+        private void BindMyAccountRequests()
+        {
+            gvMyAccountRequests.DataSource = _ledgerBLL.GetMyAccountOpeningRequests();
+            gvMyAccountRequests.DataBind();
+        }
+
+        protected void btnSubmitAccountReq_Click(object sender, EventArgs e)
+        {
+            AuthSession.RequireAuth();
+            Page.Validate("CustOpenAcc");
+            if (!Page.IsValid)
+            {
+                return;
+            }
+
+            if (!DateTime.TryParseExact(txtReqDob.Text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dob))
+            {
+                ShowAccReqAlert("Please enter a valid Date of Birth.", false);
+                return;
+            }
+
+            if (!decimal.TryParse(txtReqInitialDeposit.Text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal initDep))
+            {
+                ShowAccReqAlert("Please enter a valid initial deposit amount.", false);
+                return;
+            }
+
+            var req = new AccountOpeningRequestInput
+            {
+                FullName = txtReqFullName.Text.Trim(),
+                DateOfBirth = dob,
+                Gender = ddlReqGender.SelectedValue,
+                Bio = txtReqBio.Text.Trim(),
+                AadhaarNumber = txtReqAadhaar.Text.Trim(),
+                PANNumber = txtReqPAN.Text.Trim().ToUpperInvariant(),
+                MobileNo = txtReqMobile.Text.Trim(),
+                Email = txtReqEmail.Text.Trim(),
+                ResidentialAddress = txtReqAddress.Text.Trim(),
+                AccountType = ddlReqAccountType.SelectedValue,
+                BranchCode = ddlReqBranch.SelectedValue,
+                InitialDeposit = initDep
+            };
+
+            LedgerTransactionResult res = _ledgerBLL.SubmitAccountOpeningRequest(req);
+            ShowAccReqAlert(res.StatusMessage ?? "Failed to submit application.", res.IsSuccess);
+
+            if (res.IsSuccess)
+            {
+                txtReqBio.Text = string.Empty;
+                txtReqAadhaar.Text = string.Empty;
+                txtReqPAN.Text = string.Empty;
+                txtReqMobile.Text = string.Empty;
+                txtReqAddress.Text = string.Empty;
+                BindMyAccountRequests();
+            }
+        }
+
+        private void ShowAccReqAlert(string message, bool success)
+        {
+            pnlAccReqAlert.Visible = true;
+            pnlAccReqAlert.CssClass = success ? "alert alert-success mb-3 small" : "alert alert-danger mb-3 small";
+            lblAccReqAlert.Text = Server.HtmlEncode(message);
         }
     }
 }
