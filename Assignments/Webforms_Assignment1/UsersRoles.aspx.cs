@@ -26,6 +26,7 @@ namespace Webforms_Assignment1
             if (!IsPostBack)
             {
                 BindUsers();
+                BindPendingRegistrations();
             }
         }
 
@@ -41,6 +42,23 @@ namespace Webforms_Assignment1
             catch (Exception)
             {
                 ShowAlert("Unable to load user directory.", false);
+            }
+        }
+
+        private void BindPendingRegistrations()
+        {
+            try
+            {
+                List<PendingUserRegistration> regs = _authBLL.GetPendingUserRegistrations();
+                lblPendingRegCount.Text = regs.Count.ToString();
+                gvPendingRegistrations.DataSource = regs;
+                gvPendingRegistrations.DataBind();
+            }
+            catch (Exception)
+            {
+                lblPendingRegCount.Text = "0";
+                gvPendingRegistrations.DataSource = new List<PendingUserRegistration>();
+                gvPendingRegistrations.DataBind();
             }
         }
 
@@ -133,6 +151,59 @@ namespace Webforms_Assignment1
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
             BindUsers();
+            BindPendingRegistrations();
+        }
+
+        protected void gvPendingRegistrations_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            AuthSession.RequireAuth();
+            if (e.CommandName != "ApproveReg" && e.CommandName != "RejectReg")
+            {
+                return;
+            }
+
+            string action = e.CommandName == "ApproveReg" ? "Approve" : "Reject";
+            string[] parts = (e.CommandArgument?.ToString() ?? string.Empty).Split('|');
+            if (parts.Length >= 1 && int.TryParse(parts[0], out int targetUserId))
+            {
+                hfRegUserId.Value = targetUserId.ToString();
+                hfRegAction.Value = action;
+                lblRegModalTitle.Text = action == "Approve" ? "Approve Staff Role Registration" : "Reject Staff Role Registration";
+                lblRegTargetUser.Text = parts.Length > 1 ? parts[1] : ("User #" + targetUserId);
+                txtRegReason.Text = string.Empty;
+                btnConfirmReg.CssClass = action == "Approve" ? "btn btn-success btn-sm" : "btn btn-danger btn-sm";
+                btnConfirmReg.Text = action == "Approve" ? "Approve Registration" : "Reject Registration";
+                pnlRegModal.Visible = true;
+            }
+        }
+
+        protected void btnConfirmReg_Click(object sender, EventArgs e)
+        {
+            AuthSession.RequireAuth();
+            if (!int.TryParse(hfRegUserId.Value, out int targetUserId) || targetUserId <= 0)
+            {
+                ShowAlert("Invalid user ID.", false);
+                pnlRegModal.Visible = false;
+                return;
+            }
+
+            string reason = txtRegReason.Text.Trim();
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                ShowAlert("A reason is mandatory for registration approval/rejection.", false);
+                return;
+            }
+
+            AuthResult res = _authBLL.ApproveOrRejectUserRegistration(targetUserId, hfRegAction.Value, reason);
+            pnlRegModal.Visible = false;
+            ShowAlert(res.Message, res.Success);
+            BindPendingRegistrations();
+            BindUsers();
+        }
+
+        protected void btnCancelReg_Click(object sender, EventArgs e)
+        {
+            pnlRegModal.Visible = false;
         }
 
         private void ShowAlert(string message, bool success)
