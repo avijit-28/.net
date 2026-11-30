@@ -48,8 +48,8 @@
                     <div class="col-md-6">
                         <label for="<%= ddlBranch.ClientID %>" class="form-label fw-semibold small">Home Branch</label>
                         <asp:DropDownList ID="ddlBranch" runat="server" CssClass="form-select">
-                            <asp:ListItem Text="DEL-01 — Connaught Place, New Delhi" Value="DEL-01" Selected="True" />
-                            <asp:ListItem Text="MUM-01 — Nariman Point, Mumbai" Value="MUM-01" />
+                            <asp:ListItem Text="DEL-01 - Connaught Place, New Delhi" Value="DEL-01" Selected="True" />
+                            <asp:ListItem Text="MUM-01 - Nariman Point, Mumbai" Value="MUM-01" />
                         </asp:DropDownList>
                     </div>
 
@@ -75,7 +75,12 @@
 
                     <div class="col-md-6">
                         <label for="<%= txtPassword.ClientID %>" class="form-label fw-semibold small">Password</label>
-                        <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" autocomplete="new-password" />
+                        <div class="input-group">
+                            <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" autocomplete="new-password" />
+                            <button type="button" class="btn btn-outline-secondary" onclick="vpTogglePwd('<%= txtPassword.ClientID %>', this)" title="Show/Hide Password" aria-label="Show or hide password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                         <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword"
                             ErrorMessage="Password is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
                         <asp:CustomValidator ID="cvPasswordStrength" runat="server" ControlToValidate="txtPassword"
@@ -85,13 +90,32 @@
 
                     <div class="col-md-6">
                         <label for="<%= txtConfirmPassword.ClientID %>" class="form-label fw-semibold small">Confirm Password</label>
-                        <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" autocomplete="new-password" />
+                        <div class="input-group">
+                            <asp:TextBox ID="txtConfirmPassword" runat="server" CssClass="form-control" TextMode="Password" MaxLength="128" autocomplete="new-password" />
+                            <button type="button" class="btn btn-outline-secondary" onclick="vpTogglePwd('<%= txtConfirmPassword.ClientID %>', this)" title="Show/Hide Confirm Password" aria-label="Show or hide confirm password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                         <asp:RequiredFieldValidator ID="rfvConfirmPassword" runat="server" ControlToValidate="txtConfirmPassword"
                             ErrorMessage="Please confirm your password." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
                         <asp:CompareValidator ID="cmpPassword" runat="server" ControlToValidate="txtConfirmPassword" ControlToCompare="txtPassword"
                             Operator="Equal" Type="String"
                             ErrorMessage="Passwords do not match." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
                     </div>
+                    <script type="text/javascript">
+                        function vpTogglePwd(inputId, btn) {
+                            var el = document.getElementById(inputId);
+                            if (!el) return;
+                            var icon = btn.querySelector('i');
+                            if (el.type === 'password') {
+                                el.type = 'text';
+                                if (icon) { icon.className = 'bi bi-eye-slash'; }
+                            } else {
+                                el.type = 'password';
+                                if (icon) { icon.className = 'bi bi-eye'; }
+                            }
+                        }
+                    </script>
                 </div>
 
                 <div class="alert alert-light border small text-muted mt-3 mb-0">
