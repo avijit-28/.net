@@ -92,6 +92,14 @@
     <Reference Include="Microsoft.AspNet.FriendlyUrls">
       <HintPath>packages\Microsoft.AspNet.FriendlyUrls.Core.1.0.2\lib\net45\Microsoft.AspNet.FriendlyUrls.dll</HintPath>
     </Reference>
+    <Reference Include="Otp.NET">
+      <Private>True</Private>
+      <HintPath>packages\Otp.NET.1.4.1\lib\net461\Otp.NET.dll</HintPath>
+    </Reference>
+    <Reference Include="QRCoder">
+      <Private>True</Private>
+      <HintPath>packages\QRCoder.1.9.0\lib\net40\QRCoder.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform">
@@ -119,6 +127,18 @@
     <Content Include="Content\bootstrap.rtl.min.css" />
     <Content Include="Content\Site.css" />
     <Content Include="Default.aspx" />
+    <Content Include="Accounts.aspx" />
+    <Content Include="Approvals.aspx" />
+    <Content Include="AuditLogs.aspx" />
+    <Content Include="Dashboard.aspx" />
+    <Content Include="Error.aspx" />
+    <Content Include="Login.aspx" />
+    <Content Include="MfaSetup.aspx" />
+    <Content Include="MfaVerify.aspx" />
+    <Content Include="Register.aspx" />
+    <Content Include="Security.aspx" />
+    <Content Include="TellerConsole.aspx" />
+    <Content Include="UsersRoles.aspx" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Scripts\bootstrap.bundle.js" />
@@ -211,11 +231,108 @@
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Models\Account.cs" />
+    <Compile Include="Models\AuthModels.cs" />
+    <Compile Include="Models\LedgerModels.cs" />
     <Compile Include="DAL\DbHelper.cs" />
     <Compile Include="DAL\AccountDAL.cs" />
+    <Compile Include="DAL\AuditDAL.cs" />
+    <Compile Include="DAL\AuthDAL.cs" />
+    <Compile Include="DAL\LedgerDAL.cs" />
+    <Compile Include="DAL\MfaDAL.cs" />
     <Compile Include="DAL\TransactionDAL.cs" />
     <Compile Include="BLL\AccountBLL.cs" />
+    <Compile Include="BLL\AuditBLL.cs" />
+    <Compile Include="BLL\AuthBLL.cs" />
+    <Compile Include="BLL\AuthSession.cs" />
+    <Compile Include="BLL\CryptoHelper.cs" />
+    <Compile Include="BLL\LedgerBLL.cs" />
+    <Compile Include="BLL\MfaService.cs" />
+    <Compile Include="BLL\PasswordHasher.cs" />
     <Compile Include="BLL\TransactionBLL.cs" />
+    <Compile Include="Accounts.aspx.cs">
+      <DependentUpon>Accounts.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Accounts.aspx.designer.cs">
+      <DependentUpon>Accounts.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Approvals.aspx.cs">
+      <DependentUpon>Approvals.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Approvals.aspx.designer.cs">
+      <DependentUpon>Approvals.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AuditLogs.aspx.cs">
+      <DependentUpon>AuditLogs.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AuditLogs.aspx.designer.cs">
+      <DependentUpon>AuditLogs.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Dashboard.aspx.cs">
+      <DependentUpon>Dashboard.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Dashboard.aspx.designer.cs">
+      <DependentUpon>Dashboard.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Error.aspx.cs">
+      <DependentUpon>Error.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Error.aspx.designer.cs">
+      <DependentUpon>Error.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Login.aspx.cs">
+      <DependentUpon>Login.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Login.aspx.designer.cs">
+      <DependentUpon>Login.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MfaSetup.aspx.cs">
+      <DependentUpon>MfaSetup.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MfaSetup.aspx.designer.cs">
+      <DependentUpon>MfaSetup.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MfaVerify.aspx.cs">
+      <DependentUpon>MfaVerify.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MfaVerify.aspx.designer.cs">
+      <DependentUpon>MfaVerify.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Register.aspx.cs">
+      <DependentUpon>Register.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Register.aspx.designer.cs">
+      <DependentUpon>Register.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Security.aspx.cs">
+      <DependentUpon>Security.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Security.aspx.designer.cs">
+      <DependentUpon>Security.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="TellerConsole.aspx.cs">
+      <DependentUpon>TellerConsole.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="TellerConsole.aspx.designer.cs">
+      <DependentUpon>TellerConsole.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="UsersRoles.aspx.cs">
+      <DependentUpon>UsersRoles.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="UsersRoles.aspx.designer.cs">
+      <DependentUpon>UsersRoles.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Site.Master.cs">
       <DependentUpon>Site.Master</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
