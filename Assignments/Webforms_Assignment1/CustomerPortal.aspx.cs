@@ -39,7 +39,7 @@ namespace Webforms_Assignment1
 
         private void LoadOwnAccounts()
         {
-            List<BranchAccountInfo> myAccounts = _ledgerBLL.GetCustomerAccounts();
+            List<BranchAccountInfo> myAccounts = _ledgerBLL.GetCustomerOwnAccounts();
             lblTotalBalance.Text = myAccounts.Sum(a => a.Balance).ToString("N2");
 
             gvMyAccounts.DataSource = myAccounts;
@@ -73,7 +73,7 @@ namespace Webforms_Assignment1
 
         private void BindOwnTransactions()
         {
-            DataTable dt = _ledgerBLL.GetCustomerTransactions();
+            DataTable dt = _ledgerBLL.GetCustomerOwnTransactions();
             gvMyTransactions.DataSource = dt;
             gvMyTransactions.DataBind();
         }
