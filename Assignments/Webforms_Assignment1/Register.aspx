@@ -49,27 +49,27 @@
                         <label for="<%= txtFullName.ClientID %>" class="form-label fw-semibold small">Full Name</label>
                         <asp:TextBox ID="txtFullName" runat="server" CssClass="form-control" MaxLength="100" placeholder="e.g. Aarav Sharma" />
                         <asp:RequiredFieldValidator ID="rfvFullName" runat="server" ControlToValidate="txtFullName"
-                            ErrorMessage="Full name is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Full name is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="col-md-6">
                         <label for="<%= txtUsername.ClientID %>" class="form-label fw-semibold small">Username</label>
                         <asp:TextBox ID="txtUsername" runat="server" CssClass="form-control" MaxLength="50" autocomplete="username" placeholder="e.g. aarav.sharma" />
                         <asp:RequiredFieldValidator ID="rfvUsername" runat="server" ControlToValidate="txtUsername"
-                            ErrorMessage="Username is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Username is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:RegularExpressionValidator ID="revUsername" runat="server" ControlToValidate="txtUsername"
                             ValidationExpression="^[a-zA-Z0-9._-]{3,50}$"
-                            ErrorMessage="3-50 chars (letters, numbers, ., _, -)." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="3-50 chars (letters, numbers, ., _, -)." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="col-md-6">
                         <label for="<%= txtEmail.ClientID %>" class="form-label fw-semibold small">Email Address</label>
                         <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" TextMode="Email" MaxLength="120" placeholder="aarav@example.com" />
                         <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail"
-                            ErrorMessage="Email address is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Email address is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail"
                             ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$"
-                            ErrorMessage="Enter a valid email address." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Enter a valid email address." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="col-md-6">
@@ -84,20 +84,20 @@
                         <label for="<%= txtPAN.ClientID %>" class="form-label fw-semibold small">PAN Number</label>
                         <asp:TextBox ID="txtPAN" runat="server" CssClass="form-control font-mono text-uppercase" MaxLength="10" placeholder="ABCDE1234F" />
                         <asp:RequiredFieldValidator ID="rfvPAN" runat="server" ControlToValidate="txtPAN"
-                            ErrorMessage="PAN number is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="PAN number is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:RegularExpressionValidator ID="revPAN" runat="server" ControlToValidate="txtPAN"
                             ValidationExpression="^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$"
-                            ErrorMessage="Format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F)." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F)." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="col-md-6">
                         <label for="<%= txtMobile.ClientID %>" class="form-label fw-semibold small">Mobile Number</label>
                         <asp:TextBox ID="txtMobile" runat="server" CssClass="form-control font-mono" MaxLength="10" placeholder="9876543210" />
                         <asp:RequiredFieldValidator ID="rfvMobile" runat="server" ControlToValidate="txtMobile"
-                            ErrorMessage="Mobile number is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Mobile number is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:RegularExpressionValidator ID="revMobile" runat="server" ControlToValidate="txtMobile"
                             ValidationExpression="^[6-9][0-9]{9}$"
-                            ErrorMessage="Enter a valid 10-digit mobile number." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Enter a valid 10-digit mobile number." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="col-md-6">
@@ -109,10 +109,10 @@
                             </button>
                         </div>
                         <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword"
-                            ErrorMessage="Password is required." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Password is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:CustomValidator ID="cvPasswordStrength" runat="server" ControlToValidate="txtPassword"
                             OnServerValidate="cvPasswordStrength_ServerValidate"
-                            ErrorMessage="Password does not meet complexity requirements." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Password does not meet complexity requirements." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
 
                     <div class="col-md-6">
@@ -124,10 +124,10 @@
                             </button>
                         </div>
                         <asp:RequiredFieldValidator ID="rfvConfirmPassword" runat="server" ControlToValidate="txtConfirmPassword"
-                            ErrorMessage="Please confirm your password." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Please confirm your password." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                         <asp:CompareValidator ID="cmpPassword" runat="server" ControlToValidate="txtConfirmPassword" ControlToCompare="txtPassword"
                             Operator="Equal" Type="String"
-                            ErrorMessage="Passwords do not match." CssClass="text-danger small d-block mt-1" Display="Dynamic" />
+                            ErrorMessage="Passwords do not match." CssClass="text-danger small vp-val-msg" Display="Dynamic" />
                     </div>
                     <script type="text/javascript">
                         function vpTogglePwd(inputId, btn) {
