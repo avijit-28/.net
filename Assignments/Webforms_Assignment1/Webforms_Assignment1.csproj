@@ -210,6 +210,12 @@
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Models\Account.cs" />
+    <Compile Include="DAL\DbHelper.cs" />
+    <Compile Include="DAL\AccountDAL.cs" />
+    <Compile Include="DAL\TransactionDAL.cs" />
+    <Compile Include="BLL\AccountBLL.cs" />
+    <Compile Include="BLL\TransactionBLL.cs" />
     <Compile Include="Site.Master.cs">
       <DependentUpon>Site.Master</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
