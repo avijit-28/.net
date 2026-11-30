@@ -720,3 +720,122 @@ input, select, textarea {
     text-align: center;
     color: var(--vp-navy-brand);
 }
+
+
+/* ==========================================================================
+   Validator Visibility, Bootstrap 5.3 Badge Polyfills & Mobile UI Polish
+   ========================================================================== */
+
+/* Keep ASP.NET WebForms Display="Dynamic" validators hidden until failed */
+.vp-val-msg[style*="inline"] {
+    display: block !important;
+    margin-top: 0.25rem;
+}
+
+/* Fix duplicate select caret */
+select.form-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+/* Bootstrap 5.3 subtle badge polyfills for Bootstrap 5.2.3 */
+.bg-primary-subtle { background-color: #dbeafe !important; }
+.border-primary-subtle { border-color: #bfdbfe !important; }
+.bg-success-subtle { background-color: #dcfce7 !important; }
+.border-success-subtle { border-color: #bbf7d0 !important; }
+.bg-info-subtle { background-color: #cffafe !important; }
+.border-info-subtle { border-color: #a5f3fc !important; }
+.text-info-emphasis { color: #0e7490 !important; }
+.bg-warning-subtle { background-color: #fef3c7 !important; }
+.border-warning-subtle { border-color: #fde68a !important; }
+.text-warning-emphasis { color: #b45309 !important; }
+.bg-danger-subtle { background-color: #fee2e2 !important; }
+.border-danger-subtle { border-color: #fecaca !important; }
+.bg-secondary-subtle { background-color: #f1f5f9 !important; }
+.border-secondary-subtle { border-color: #e2e8f0 !important; }
+
+/* Mobile & Tablet Responsive Polish */
+html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+}
+
+.vp-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1040;
+}
+
+.vp-sidebar-backdrop.show {
+    display: block;
+}
+
+@media (max-width: 991.98px) {
+    .vp-sidebar {
+        position: fixed !important;
+        left: -280px;
+        top: 0;
+        bottom: 0;
+        height: 100vh;
+        width: 260px;
+        z-index: 1050;
+        overflow-y: auto;
+        transition: left 0.25s ease;
+    }
+
+    .vp-sidebar.show {
+        left: 0;
+    }
+
+    .vp-main-wrapper {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .vp-topbar {
+        padding: 0.65rem 0.85rem !important;
+        gap: 0.5rem !important;
+    }
+
+    .vp-content-area {
+        padding: 0.85rem !important;
+    }
+
+    .vp-auth-wrapper {
+        padding: 1rem 0.75rem !important;
+    }
+
+    .vp-auth-header {
+        padding: 1.15rem 1.25rem !important;
+    }
+
+    .vp-hero-banner {
+        padding: 1.35rem 1.15rem !important;
+    }
+
+    .vp-kpi-card {
+        padding: 1rem !important;
+    }
+
+    .vp-kpi-value {
+        font-size: 1.3rem !important;
+    }
+
+    .form-control, .form-select, .btn {
+        min-height: 40px;
+    }
+
+    .btn-sm {
+        min-height: 32px;
+    }
+
+    .vp-branch-pill, .vp-role-badge {
+        font-size: 0.7rem !important;
+        padding: 0.2rem 0.5rem !important;
+    }
+}
