@@ -19,6 +19,7 @@ namespace Webforms_Assignment1.Models
         public int FailedLoginCount { get; set; }
         public DateTime? LockedUntilUtc { get; set; }
         public DateTime? LastLoginUtc { get; set; }
+        public bool MustChangePassword { get; set; }
         public DateTime CreatedAtUtc { get; set; }
         public bool MfaEnabled { get; set; }
     }
@@ -41,6 +42,8 @@ namespace Webforms_Assignment1.Models
         public DateTime? EnabledAtUtc { get; set; }
         public DateTime? UpdatedAtUtc { get; set; }
         public int RemainingRecoveryCodes { get; set; }
+        public Guid? PendingChallengeId { get; set; }
+        public string PendingSecretEncrypted { get; set; }
     }
 
     public class EnrollmentChallengeResult
