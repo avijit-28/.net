@@ -1,4 +1,4 @@
-﻿<%@ Page Title="VaultPulse Core Banking Portal" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="Webforms_Assignment1._Default" %>
+﻿<%@ Page Title="FinShield" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="Webforms_Assignment1._Default" %>
 
 <asp:Content ID="BodyContent" ContentPlaceHolderID="MainContent" runat="server">
     <div class="py-2">
