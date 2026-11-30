@@ -56,21 +56,34 @@ namespace Webforms_Assignment1
             string fullName = txtFullName.Text.Trim();
             string password = txtPassword.Text;
             string branchCode = ddlBranch.SelectedValue;
+            string requestedRole = ddlRequestedRole.SelectedValue;
+            string panNumber = txtPAN.Text.Trim().ToUpperInvariant();
+            string mobileNo = txtMobile.Text.Trim();
 
             AuthResult result = _authBll.RegisterUser(
                 username,
                 email,
                 fullName,
                 password,
-                roleName: "Customer",
+                roleName: requestedRole,
                 branchCode: branchCode,
-                mustChangePassword: false);
+                mustChangePassword: false,
+                panNumber: panNumber,
+                mobileNo: mobileNo);
 
             if (!result.Success)
             {
                 pnlError.Visible = true;
                 lblError.Text = HttpUtility.HtmlEncode(
                     string.IsNullOrWhiteSpace(result.Message) ? "Unable to complete registration." : result.Message);
+                return;
+            }
+
+            if (!string.Equals(requestedRole, "Customer", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlRegisterForm.Visible = false;
+                pnlPendingApproval.Visible = true;
+                lblPendingApproval.Text = HttpUtility.HtmlEncode(GetPendingApprovalGuidance(requestedRole, branchCode));
                 return;
             }
 
@@ -82,6 +95,19 @@ namespace Webforms_Assignment1
             }
 
             Response.Redirect(loginUrl, true);
+        }
+
+        private static string GetPendingApprovalGuidance(string roleName, string branchCode)
+        {
+            if (string.Equals(roleName, "Teller", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Format("Your Teller registration for branch {0} is pending approval by a Supervisor or BranchManager in {0}. You will be able to sign in once approved.", branchCode);
+            }
+            if (string.Equals(roleName, "Supervisor", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Format("Your Supervisor registration for branch {0} is pending approval by a BranchManager in {0}. You will be able to sign in once approved.", branchCode);
+            }
+            return string.Format("Your {0} registration is pending approval by a SecurityAdmin or SystemAdmin. You will be able to sign in once approved.", roleName);
         }
 
         private void ApplyNoCacheHeaders()
