@@ -15,6 +15,8 @@ namespace Webforms_Assignment1 {
         protected global::System.Web.UI.HtmlControls.HtmlAnchor navHome;
         protected global::System.Web.UI.WebControls.PlaceHolder phAuthNav;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor navDashboard;
+        protected global::System.Web.UI.WebControls.PlaceHolder phNavCustomerPortal;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navCustomerPortal;
         protected global::System.Web.UI.WebControls.PlaceHolder phNavTeller;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor navTeller;
         protected global::System.Web.UI.WebControls.PlaceHolder phNavAccounts;
