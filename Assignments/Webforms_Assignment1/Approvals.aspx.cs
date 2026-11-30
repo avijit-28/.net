@@ -28,6 +28,7 @@ namespace Webforms_Assignment1
             {
                 BindApprovals();
                 BindPendingRegistrations();
+                BindPendingAccountOpenings();
             }
         }
 
@@ -98,6 +99,57 @@ namespace Webforms_Assignment1
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
             BindApprovals();
+            BindPendingRegistrations();
+            BindPendingAccountOpenings();
+        }
+
+        private void BindPendingAccountOpenings()
+        {
+            try
+            {
+                string role = AuthSession.CurrentRole;
+                bool canReviewAcc = role == "BranchManager" || role == "SecurityAdmin" || role == "SystemAdmin";
+                pnlPendingAccountOpenings.Visible = canReviewAcc;
+                if (!canReviewAcc)
+                {
+                    return;
+                }
+
+                DataTable dt = _ledgerBLL.GetPendingAccountOpeningRequests();
+                lblPendingAccOpenCount.Text = dt.Rows.Count.ToString();
+                gvPendingAccountOpenings.DataSource = dt;
+                gvPendingAccountOpenings.DataBind();
+            }
+            catch (Exception)
+            {
+                lblPendingAccOpenCount.Text = "0";
+                gvPendingAccountOpenings.DataSource = new DataTable();
+                gvPendingAccountOpenings.DataBind();
+            }
+        }
+
+        protected void gvPendingAccountOpenings_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "ApproveAccOpen" && e.CommandName != "RejectAccOpen")
+            {
+                return;
+            }
+
+            string[] parts = (e.CommandArgument?.ToString() ?? string.Empty).Split('|');
+            if (parts.Length < 2 || !int.TryParse(parts[0], out int reqId))
+            {
+                return;
+            }
+
+            string action = e.CommandName == "ApproveAccOpen" ? "Approve" : "Reject";
+            hfDecisionType.Value = "AccountOpening";
+            hfDecisionTxnId.Value = reqId.ToString();
+            hfDecisionAction.Value = action;
+            lblDecisionTitle.Text = action + " Customer Bank Account Request";
+            lblDecisionRef.Text = "Application #" + reqId + " - " + parts[1];
+            txtDecisionReason.Text = action == "Approve" ? "KYC verified and approved by Bank Manager." : string.Empty;
+            pnlDecisionModal.Visible = true;
+        }
             BindPendingRegistrations();
         }
 
