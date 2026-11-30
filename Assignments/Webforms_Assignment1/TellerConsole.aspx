@@ -100,7 +100,7 @@
                                         <label class="form-label fw-semibold small">Source Account</label>
                                         <asp:DropDownList ID="ddlSourceAccount" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="ddlSourceAccount_SelectedIndexChanged" />
                                         <asp:RequiredFieldValidator ID="rfvSourceAccount" runat="server" ControlToValidate="ddlSourceAccount"
-                                            InitialValue="" ErrorMessage="Please select a source account." CssClass="text-danger small d-block mt-1"
+                                            InitialValue="" ErrorMessage="Please select a source account." CssClass="text-danger small vp-val-msg"
                                             Display="Dynamic" ValidationGroup="TxnSubmit" />
                                     </div>
 
@@ -134,13 +134,13 @@
                                         <label class="form-label fw-semibold small">Target Beneficiary Account</label>
                                         <asp:DropDownList ID="ddlTargetAccount" runat="server" CssClass="form-select" />
                                         <asp:RequiredFieldValidator ID="rfvTargetAccount" runat="server" ControlToValidate="ddlTargetAccount"
-                                            InitialValue="" ErrorMessage="Please select a target account." CssClass="text-danger small d-block mt-1"
+                                            InitialValue="" ErrorMessage="Please select a target account." CssClass="text-danger small vp-val-msg"
                                             Display="Dynamic" ValidationGroup="TxnSubmit" Enabled="false" />
                                         <asp:CompareValidator ID="cvSelfTransfer" runat="server"
                                             ControlToValidate="ddlTargetAccount" ControlToCompare="ddlSourceAccount"
                                             Operator="NotEqual" Type="String"
                                             ErrorMessage="Source and target accounts cannot be the same."
-                                            CssClass="text-danger small d-block mt-1" Display="Dynamic"
+                                            CssClass="text-danger small vp-val-msg" Display="Dynamic"
                                             ValidationGroup="TxnSubmit" Enabled="false" />
                                     </asp:Panel>
 
@@ -148,12 +148,12 @@
                                         <label class="form-label fw-semibold small">Amount (&#8377; INR)</label>
                                         <asp:TextBox ID="txtAmount" runat="server" CssClass="form-control font-mono" placeholder="0.00" />
                                         <asp:RequiredFieldValidator ID="rfvAmount" runat="server" ControlToValidate="txtAmount"
-                                            ErrorMessage="Amount is required." CssClass="text-danger small d-block mt-1"
+                                            ErrorMessage="Amount is required." CssClass="text-danger small vp-val-msg"
                                             Display="Dynamic" ValidationGroup="TxnSubmit" />
                                         <asp:RegularExpressionValidator ID="revAmount" runat="server" ControlToValidate="txtAmount"
                                             ValidationExpression="^\d+(\.\d{1,6})?$"
                                             ErrorMessage="Enter a valid positive amount (up to 6 decimals)."
-                                            CssClass="text-danger small d-block mt-1" Display="Dynamic" ValidationGroup="TxnSubmit" />
+                                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="TxnSubmit" />
                                     </div>
 
                                     <div class="mb-3">
