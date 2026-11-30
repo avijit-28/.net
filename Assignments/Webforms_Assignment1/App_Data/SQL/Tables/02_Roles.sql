@@ -1,0 +1,15 @@
+﻿USE VaultPulseDB;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+IF OBJECT_ID('dbo.Roles', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Roles (
+        RoleId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Roles PRIMARY KEY,
+        RoleName     VARCHAR(50)       NOT NULL CONSTRAINT UQ_Roles_RoleName UNIQUE,
+        Description  NVARCHAR(255)     NULL
+    );
+END
+GO
