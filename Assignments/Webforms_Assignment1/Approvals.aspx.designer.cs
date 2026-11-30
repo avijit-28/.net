@@ -26,5 +26,8 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Panel pnlPendingRegs;
         protected global::System.Web.UI.WebControls.Label lblPendingRegCount;
         protected global::System.Web.UI.WebControls.GridView gvPendingRegistrations;
+        protected global::System.Web.UI.WebControls.Panel pnlPendingAccountOpenings;
+        protected global::System.Web.UI.WebControls.Label lblPendingAccOpenCount;
+        protected global::System.Web.UI.WebControls.GridView gvPendingAccountOpenings;
     }
 }
