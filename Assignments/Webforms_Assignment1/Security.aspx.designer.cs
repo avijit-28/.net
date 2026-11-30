@@ -18,6 +18,7 @@ namespace Webforms_Assignment1 {
         protected global::System.Web.UI.WebControls.Label lblMfaDetails;
         protected global::System.Web.UI.WebControls.HyperLink lnkEnrollMfa;
         protected global::System.Web.UI.WebControls.Button btnRegenerateCodes;
+        protected global::System.Web.UI.WebControls.Button btnDisableMfa;
         protected global::System.Web.UI.WebControls.Panel pnlNewRecoveryCodes;
         protected global::System.Web.UI.WebControls.Repeater rptNewRecoveryCodes;
         protected global::System.Web.UI.WebControls.GridView gvSecurityEvents;
