@@ -148,5 +148,62 @@
                 </div>
             </div>
         </asp:Panel>
+
+        <!-- Pending Customer Bank Account Opening Applications (Bank Manager Approval) -->
+        <asp:Panel ID="pnlPendingAccountOpenings" runat="server" CssClass="card border-0 shadow-sm rounded-3 mt-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-person-vcard me-2 text-primary"></i>Customer Bank Account Opening Requests (Bank Manager Queue)</h6>
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-mono">
+                    <asp:Label ID="lblPendingAccOpenCount" runat="server" Text="0" /> Pending
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <asp:GridView ID="gvPendingAccountOpenings" runat="server" AutoGenerateColumns="false"
+                        CssClass="table table-hover align-middle mb-0" GridLines="None"
+                        OnRowCommand="gvPendingAccountOpenings_RowCommand"
+                        EmptyDataText="No pending customer bank account opening requests.">
+                        <Columns>
+                            <asp:BoundField DataField="RequestId" HeaderText="App #" ItemStyle-CssClass="font-mono small fw-semibold" />
+                            <asp:TemplateField HeaderText="Applicant &amp; Bio">
+                                <ItemTemplate>
+                                    <div class="fw-semibold text-dark"><%# Eval("FullName") %></div>
+                                    <div class="small text-muted"><%# Eval("Gender") %> &bull; DOB: <%# Eval("DateOfBirth", "{0:yyyy-MM-dd}") %></div>
+                                    <div class="small text-secondary"><%# Eval("Bio") %></div>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:TemplateField HeaderText="KYC Details">
+                                <ItemTemplate>
+                                    <div class="font-mono small">Aadhaar: <%# Eval("AadhaarNumber") %></div>
+                                    <div class="font-mono small">PAN: <%# Eval("PANNumber") %></div>
+                                    <div class="small text-muted">Mob: <%# Eval("MobileNo") %> | <%# Eval("Email") %></div>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:BoundField DataField="ResidentialAddress" HeaderText="Address" ItemStyle-CssClass="small" />
+                            <asp:TemplateField HeaderText="Account &amp; Deposit">
+                                <ItemTemplate>
+                                    <div class="fw-semibold text-primary"><%# Eval("AccountType") %> (<%# Eval("BranchCode") %>)</div>
+                                    <div class="font-mono small fw-bold text-success">&#8377;<%# Eval("InitialDeposit", "{0:N2}") %></div>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:TemplateField HeaderText="Decision" ItemStyle-CssClass="text-end">
+                                <ItemTemplate>
+                                    <asp:LinkButton ID="lnkApproveAccOpen" runat="server" CommandName="ApproveAccOpen"
+                                        CommandArgument='<%# Eval("RequestId") + "|" + Eval("FullName") + " (" + Eval("AccountType") + ")" %>'
+                                        CssClass="btn btn-sm btn-success py-0 px-2 me-1" CausesValidation="false">
+                                        Approve
+                                    </asp:LinkButton>
+                                    <asp:LinkButton ID="lnkRejectAccOpen" runat="server" CommandName="RejectAccOpen"
+                                        CommandArgument='<%# Eval("RequestId") + "|" + Eval("FullName") + " (" + Eval("AccountType") + ")" %>'
+                                        CssClass="btn btn-sm btn-outline-danger py-0 px-2" CausesValidation="false">
+                                        Reject
+                                    </asp:LinkButton>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                        </Columns>
+                    </asp:GridView>
+                </div>
+            </div>
+        </asp:Panel>
     </div>
 </asp:Content>
