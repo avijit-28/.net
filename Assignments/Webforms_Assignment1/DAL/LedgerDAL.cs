@@ -379,6 +379,68 @@ namespace Webforms_Assignment1.DAL
             return dt;
         }
 
+        public List<BranchAccountInfo> GetCustomerOwnAccounts(int userId)
+        {
+            var accounts = new List<BranchAccountInfo>();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_GetCustomerOwnAccounts", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+
+                conn.Open();
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        accounts.Add(new BranchAccountInfo
+                        {
+                            AccountId = Convert.ToInt32(reader["AccountId"]),
+                            AccountNumber = reader["AccountNumber"].ToString(),
+                            CustomerId = Convert.ToInt32(reader["CustomerId"]),
+                            CustomerName = reader["CustomerName"].ToString(),
+                            PANNumber = reader["PANNumber"] != DBNull.Value ? reader["PANNumber"].ToString() : null,
+                            AccountType = reader["AccountType"].ToString(),
+                            Balance = Convert.ToDecimal(reader["Balance"]),
+                            AvailableBalance = Convert.ToDecimal(reader["AvailableBalance"]),
+                            DailyWithdrawalLimit = Convert.ToDecimal(reader["DailyWithdrawalLimit"]),
+                            AccountStatus = reader["AccountStatus"].ToString(),
+                            BranchId = reader["BranchId"] != DBNull.Value ? Convert.ToInt32(reader["BranchId"]) : (int?)null,
+                            BranchCode = reader["BranchCode"] != DBNull.Value ? reader["BranchCode"].ToString() : null,
+                            BranchName = reader["BranchName"] != DBNull.Value ? reader["BranchName"].ToString() : null
+                        });
+                    }
+                }
+            }
+
+            return accounts;
+        }
+
+        public DataTable GetCustomerOwnTransactions(int userId, string txnType = null, string status = null)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection conn = DbHelper.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_GetCustomerOwnTransactions", conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+
+                cmd.Parameters.Add("@TxnType", SqlDbType.VarChar, 20).Value =
+                    string.IsNullOrWhiteSpace(txnType) || txnType == "All" ? (object)DBNull.Value : txnType.Trim();
+
+                cmd.Parameters.Add("@Status", SqlDbType.VarChar, 30).Value =
+                    string.IsNullOrWhiteSpace(status) || status == "All" ? (object)DBNull.Value : status.Trim();
+
+                conn.Open();
+                da.Fill(dt);
+            }
+
+            return dt;
+        }
+
         public List<BranchAccountInfo> GetCustomerAccounts(int userId)
         {
             var accounts = new List<BranchAccountInfo>();
@@ -489,7 +551,9 @@ namespace Webforms_Assignment1.DAL
                 conn.Open();
                 cmd.ExecuteNonQuery();
 
-                result.ReferenceNo = pAccNo.Value != DBNull.Value ? pAccNo.Value.ToString() : string.Empty;
+                string newAccNo = pAccNo.Value != DBNull.Value ? pAccNo.Value.ToString() : string.Empty;
+                result.ReferenceNo = newAccNo;
+                result.NewAccountNumber = newAccNo;
                 result.StatusCode = pCode.Value != DBNull.Value ? Convert.ToInt32(pCode.Value) : 1;
                 result.StatusMessage = pMsg.Value != DBNull.Value ? pMsg.Value.ToString() : "No status returned.";
             }
