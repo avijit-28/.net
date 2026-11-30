@@ -26,5 +26,34 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Button btnTransfer;
         protected global::System.Web.UI.WebControls.Button btnRefreshTxns;
         protected global::System.Web.UI.WebControls.GridView gvMyTransactions;
+        protected global::System.Web.UI.WebControls.Panel pnlAccReqAlert;
+        protected global::System.Web.UI.WebControls.Label lblAccReqAlert;
+        protected global::System.Web.UI.WebControls.TextBox txtReqFullName;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqName;
+        protected global::System.Web.UI.WebControls.TextBox txtReqDob;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqDob;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReqGender;
+        protected global::System.Web.UI.WebControls.TextBox txtReqAadhaar;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqAadhaar;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator revReqAadhaar;
+        protected global::System.Web.UI.WebControls.TextBox txtReqPAN;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqPAN;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator revReqPAN;
+        protected global::System.Web.UI.WebControls.TextBox txtReqMobile;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqMobile;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator revReqMobile;
+        protected global::System.Web.UI.WebControls.TextBox txtReqEmail;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator revReqEmail;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReqAccountType;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReqBranch;
+        protected global::System.Web.UI.WebControls.TextBox txtReqInitialDeposit;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqDep;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator revReqDep;
+        protected global::System.Web.UI.WebControls.TextBox txtReqBio;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqBio;
+        protected global::System.Web.UI.WebControls.TextBox txtReqAddress;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvReqAddress;
+        protected global::System.Web.UI.WebControls.Button btnSubmitAccountReq;
+        protected global::System.Web.UI.WebControls.GridView gvMyAccountRequests;
     }
 }
