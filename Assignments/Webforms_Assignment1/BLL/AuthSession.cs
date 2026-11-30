@@ -17,6 +17,9 @@ namespace Webforms_Assignment1.BLL
         private const string KeyPermissions = "VP_Auth_Permissions";
         private const string KeyPendingMfaUserId = "VP_Auth_PendingMfaUserId";
         private const string KeyPendingMfaUsername = "VP_Auth_PendingMfaUsername";
+        private const string KeyAuthToken = "VP_Auth_Token";
+        private const string AuthCookieName = "VP_AuthToken";
+        private const string ContextTokenIssuedKey = "VP_AuthToken_Issued";
 
         private static HttpSessionState Session
         {
@@ -154,7 +157,35 @@ namespace Webforms_Assignment1.BLL
 
         public static bool IsAuthenticated
         {
-            get { return CurrentUserId.HasValue && CurrentUserId.Value > 0; }
+            get
+            {
+                if (!CurrentUserId.HasValue || CurrentUserId.Value <= 0)
+                {
+                    return false;
+                }
+
+                var ctx = HttpContext.Current;
+                var session = Session;
+                if (ctx == null || session == null)
+                {
+                    return true;
+                }
+
+                string expectedToken = session[KeyAuthToken] as string;
+                if (string.IsNullOrEmpty(expectedToken))
+                {
+                    return false;
+                }
+
+                // On the same request where the token was just issued, Request.Cookies does not yet have it.
+                if (ctx.Items[ContextTokenIssuedKey] != null)
+                {
+                    return true;
+                }
+
+                HttpCookie cookie = ctx.Request != null ? ctx.Request.Cookies[AuthCookieName] : null;
+                return cookie != null && string.Equals(cookie.Value, expectedToken, StringComparison.Ordinal);
+            }
         }
 
         public static bool HasPermission(string permissionCode)
