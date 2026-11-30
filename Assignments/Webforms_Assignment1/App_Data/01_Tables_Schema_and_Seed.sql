@@ -624,3 +624,48 @@ BEGIN
     END
 END
 GO
+
+
+-- =========================================================================================
+-- CUSTOMER KYC COLUMNS & ACCOUNT OPENING REQUESTS (Bank Manager Approval Workflow)
+-- =========================================================================================
+IF COL_LENGTH('dbo.Customers', 'AadhaarNumber') IS NULL
+    ALTER TABLE dbo.Customers ADD AadhaarNumber VARCHAR(12) NULL;
+IF COL_LENGTH('dbo.Customers', 'DateOfBirth') IS NULL
+    ALTER TABLE dbo.Customers ADD DateOfBirth DATE NULL;
+IF COL_LENGTH('dbo.Customers', 'Gender') IS NULL
+    ALTER TABLE dbo.Customers ADD Gender VARCHAR(20) NULL;
+IF COL_LENGTH('dbo.Customers', 'Bio') IS NULL
+    ALTER TABLE dbo.Customers ADD Bio NVARCHAR(255) NULL;
+IF COL_LENGTH('dbo.Customers', 'Email') IS NULL
+    ALTER TABLE dbo.Customers ADD Email NVARCHAR(150) NULL;
+IF COL_LENGTH('dbo.Customers', 'ResidentialAddress') IS NULL
+    ALTER TABLE dbo.Customers ADD ResidentialAddress NVARCHAR(300) NULL;
+GO
+
+IF OBJECT_ID('dbo.AccountOpeningRequests', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AccountOpeningRequests (
+        RequestId INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL CONSTRAINT FK_AccReq_Users FOREIGN KEY REFERENCES dbo.Users(UserId),
+        FullName NVARCHAR(100) NOT NULL,
+        DateOfBirth DATE NOT NULL,
+        Gender VARCHAR(20) NOT NULL CONSTRAINT CHK_AccReq_Gender CHECK (Gender IN ('Male', 'Female', 'Other')),
+        Bio NVARCHAR(255) NOT NULL,
+        AadhaarNumber VARCHAR(12) NOT NULL,
+        PANNumber VARCHAR(10) NOT NULL,
+        MobileNo VARCHAR(15) NOT NULL,
+        Email NVARCHAR(150) NULL,
+        ResidentialAddress NVARCHAR(300) NOT NULL,
+        AccountType VARCHAR(20) NOT NULL CONSTRAINT CHK_AccReq_Type CHECK (AccountType IN ('Savings', 'Current')),
+        BranchCode VARCHAR(20) NOT NULL,
+        InitialDeposit DECIMAL(19,4) NOT NULL DEFAULT 0.0000 CONSTRAINT CHK_AccReq_Deposit CHECK (InitialDeposit >= 0.0000),
+        RequestStatus VARCHAR(20) NOT NULL DEFAULT 'Pending' CONSTRAINT CHK_AccReq_Status CHECK (RequestStatus IN ('Pending', 'Approved', 'Rejected')),
+        ReviewedByUserId INT NULL CONSTRAINT FK_AccReq_Reviewer FOREIGN KEY REFERENCES dbo.Users(UserId),
+        ReviewReason NVARCHAR(255) NULL,
+        CreatedAccountId INT NULL CONSTRAINT FK_AccReq_Account FOREIGN KEY REFERENCES dbo.Accounts(AccountId),
+        CreatedAtUtc DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        ReviewedAtUtc DATETIME2 NULL
+    );
+END
+GO
