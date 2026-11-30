@@ -15,7 +15,7 @@ namespace Webforms_Assignment1.Models
         public decimal RemainingDailyLimit { get; set; }
         public string AccountStatus { get; set; }
 
-        public string DisplayText => $"{AccountNumber} - {CustomerName} ({AccountType} | Bal: ₹{Balance:N2})";
+        public string DisplayText => $"{AccountNumber} - {CustomerName} ({AccountType} | Bal: ${Balance:N2})";
     }
 
     public class BranchSummary
