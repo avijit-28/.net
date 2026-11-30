@@ -113,7 +113,7 @@
 
             <!-- Own Transactions History -->
             <div class="col-lg-7">
-                <div class="card border-0 shadow-sm rounded-3">
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
                     <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
                         <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-clock-history me-2 text-primary"></i>My Transaction History</h6>
                         <asp:Button ID="btnRefreshTxns" runat="server" Text="Refresh" CssClass="btn btn-sm btn-outline-secondary" OnClick="btnRefreshTxns_Click" CausesValidation="false" />
@@ -136,6 +136,157 @@
                                 </Columns>
                             </asp:GridView>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Open New Bank Account (KYC Application -> Bank Manager Approval) -->
+        <div class="card border-0 shadow-sm rounded-3 mt-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-person-vcard me-2 text-primary"></i>Open New Bank Account (KYC Application)</h6>
+                    <small class="text-muted">Submit your KYC details. Your bank account will be activated once approved by the Branch Manager.</small>
+                </div>
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Requires Bank Manager Approval</span>
+            </div>
+            <div class="card-body">
+                <asp:Panel ID="pnlAccReqAlert" runat="server" Visible="false" CssClass="alert mb-3">
+                    <asp:Label ID="lblAccReqAlert" runat="server" />
+                </asp:Panel>
+
+                <div class="row g-3">
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqFullName" runat="server" CssClass="form-control" MaxLength="100" placeholder="As per Aadhaar/PAN" />
+                        <asp:RequiredFieldValidator ID="rfvReqName" runat="server" ControlToValidate="txtReqFullName"
+                            ErrorMessage="Full name is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Date of Birth <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqDob" runat="server" CssClass="form-control" TextMode="Date" />
+                        <asp:RequiredFieldValidator ID="rfvReqDob" runat="server" ControlToValidate="txtReqDob"
+                            ErrorMessage="Date of birth is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Gender <span class="text-danger">*</span></label>
+                        <asp:DropDownList ID="ddlReqGender" runat="server" CssClass="form-select">
+                            <asp:ListItem Text="Male" Value="Male" />
+                            <asp:ListItem Text="Female" Value="Female" />
+                            <asp:ListItem Text="Other" Value="Other" />
+                        </asp:DropDownList>
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Aadhaar Number (12 Digits) <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqAadhaar" runat="server" CssClass="form-control font-mono" MaxLength="12" placeholder="123456789012" />
+                        <asp:RequiredFieldValidator ID="rfvReqAadhaar" runat="server" ControlToValidate="txtReqAadhaar"
+                            ErrorMessage="Aadhaar number is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                        <asp:RegularExpressionValidator ID="revReqAadhaar" runat="server" ControlToValidate="txtReqAadhaar"
+                            ValidationExpression="^[0-9]{12}$" ErrorMessage="Enter a valid 12-digit Aadhaar number."
+                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">PAN Number <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqPAN" runat="server" CssClass="form-control font-mono text-uppercase" MaxLength="10" placeholder="ABCDE1234F" />
+                        <asp:RequiredFieldValidator ID="rfvReqPAN" runat="server" ControlToValidate="txtReqPAN"
+                            ErrorMessage="PAN number is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                        <asp:RegularExpressionValidator ID="revReqPAN" runat="server" ControlToValidate="txtReqPAN"
+                            ValidationExpression="^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$" ErrorMessage="Format: 5 letters, 4 digits, 1 letter."
+                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Phone / Mobile Number <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqMobile" runat="server" CssClass="form-control font-mono" MaxLength="10" placeholder="9876543210" />
+                        <asp:RequiredFieldValidator ID="rfvReqMobile" runat="server" ControlToValidate="txtReqMobile"
+                            ErrorMessage="Mobile number is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                        <asp:RegularExpressionValidator ID="revReqMobile" runat="server" ControlToValidate="txtReqMobile"
+                            ValidationExpression="^[6-9][0-9]{9}$" ErrorMessage="Enter a valid 10-digit mobile number."
+                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Email Address <span class="text-muted fw-normal">(Optional)</span></label>
+                        <asp:TextBox ID="txtReqEmail" runat="server" CssClass="form-control" TextMode="Email" MaxLength="150" placeholder="name@example.com" />
+                        <asp:RegularExpressionValidator ID="revReqEmail" runat="server" ControlToValidate="txtReqEmail"
+                            ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" ErrorMessage="Enter a valid email address."
+                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Account Type <span class="text-danger">*</span></label>
+                        <asp:DropDownList ID="ddlReqAccountType" runat="server" CssClass="form-select">
+                            <asp:ListItem Text="Savings Account (Min Deposit Rs. 1,000)" Value="Savings" />
+                            <asp:ListItem Text="Current Account (Min Deposit Rs. 5,000)" Value="Current" />
+                        </asp:DropDownList>
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Home Branch <span class="text-danger">*</span></label>
+                        <asp:DropDownList ID="ddlReqBranch" runat="server" CssClass="form-select">
+                            <asp:ListItem Text="DEL-01 - Connaught Place, New Delhi" Value="DEL-01" />
+                            <asp:ListItem Text="MUM-01 - Nariman Point, Mumbai" Value="MUM-01" />
+                        </asp:DropDownList>
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label fw-semibold small">Initial Deposit (&#8377; INR) <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqInitialDeposit" runat="server" CssClass="form-control font-mono" Text="1000.00" />
+                        <asp:RequiredFieldValidator ID="rfvReqDep" runat="server" ControlToValidate="txtReqInitialDeposit"
+                            ErrorMessage="Initial deposit is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                        <asp:RegularExpressionValidator ID="revReqDep" runat="server" ControlToValidate="txtReqInitialDeposit"
+                            ValidationExpression="^\d+(\.\d{1,2})?$" ErrorMessage="Enter valid deposit amount."
+                            CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold small">Bio / Occupation Details <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqBio" runat="server" CssClass="form-control" MaxLength="255" placeholder="e.g. Software Engineer at ABC Tech, Salaried" />
+                        <asp:RequiredFieldValidator ID="rfvReqBio" runat="server" ControlToValidate="txtReqBio"
+                            ErrorMessage="Bio / occupation details are required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Residential Address <span class="text-danger">*</span></label>
+                        <asp:TextBox ID="txtReqAddress" runat="server" CssClass="form-control" MaxLength="300" placeholder="House No, Street, City, State, PIN Code" />
+                        <asp:RequiredFieldValidator ID="rfvReqAddress" runat="server" ControlToValidate="txtReqAddress"
+                            ErrorMessage="Residential address is required." CssClass="text-danger small vp-val-msg" Display="Dynamic" ValidationGroup="CustOpenAcc" />
+                    </div>
+
+                    <div class="col-12 d-flex justify-content-end">
+                        <asp:Button ID="btnSubmitAccountReq" runat="server" Text="Submit Account Application for Manager Approval"
+                            CssClass="btn btn-primary fw-semibold px-4 py-2" ValidationGroup="CustOpenAcc"
+                            OnClick="btnSubmitAccountReq_Click" />
+                    </div>
+                </div>
+
+                <!-- My Account Opening Applications -->
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-card-checklist me-2 text-primary"></i>My Account Opening Applications</h6>
+                    <div class="table-responsive">
+                        <asp:GridView ID="gvMyAccountRequests" runat="server" AutoGenerateColumns="false"
+                            CssClass="table table-hover table-sm align-middle mb-0" GridLines="None"
+                            EmptyDataText="You have not submitted any bank account opening applications yet.">
+                            <Columns>
+                                <asp:BoundField DataField="RequestId" HeaderText="App #" ItemStyle-CssClass="font-mono small" />
+                                <asp:BoundField DataField="AccountType" HeaderText="Type" />
+                                <asp:BoundField DataField="BranchCode" HeaderText="Branch" ItemStyle-CssClass="font-mono small" />
+                                <asp:BoundField DataField="InitialDeposit" HeaderText="Initial Deposit (&#8377;)" DataFormatString="{0:N2}" ItemStyle-CssClass="font-mono text-end" HeaderStyle-CssClass="text-end" />
+                                <asp:TemplateField HeaderText="Status">
+                                    <ItemTemplate>
+                                        <span class='<%# Eval("RequestStatus").ToString() == "Approved" ? "badge bg-success-subtle text-success border border-success-subtle" : (Eval("RequestStatus").ToString() == "Pending" ? "badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" : "badge bg-danger-subtle text-danger border border-danger-subtle") %>'>
+                                            <%# Eval("RequestStatus").ToString() == "Pending" ? "Pending Manager Approval" : Eval("RequestStatus") %>
+                                        </span>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="CreatedAccountNumber" HeaderText="Account No" ItemStyle-CssClass="font-mono fw-semibold text-success" NullDisplayText="-" />
+                                <asp:BoundField DataField="ReviewReason" HeaderText="Manager Remarks" ItemStyle-CssClass="small text-muted" NullDisplayText="-" />
+                            </Columns>
+                        </asp:GridView>
                     </div>
                 </div>
             </div>
