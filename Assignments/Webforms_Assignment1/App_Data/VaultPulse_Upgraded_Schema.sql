@@ -433,12 +433,12 @@ BEGIN
     IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
     BEGIN
         INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
-        VALUES ('GL-VAULT-DEL01', @GlCustId, 'SystemGL', 0.00, 999999999.00, 'Active', @DelBranchId, 0.0000);
+        VALUES ('GL-VAULT-DEL01', @GlCustId, 'Current', 0.00, 999999999.00, 'Active', @DelBranchId, 0.0000);
     END
     ELSE
     BEGIN
         INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
-        VALUES (999, 'GL-VAULT-DEL01', @GlCustId, 'SystemGL', 0.00, 999999999.00, 'Active', @DelBranchId, 0.0000);
+        VALUES (999, 'GL-VAULT-DEL01', @GlCustId, 'Current', 0.00, 999999999.00, 'Active', @DelBranchId, 0.0000);
     END
 END
 GO
@@ -1181,12 +1181,12 @@ BEGIN
             SELECT @LockDummy = AccountId FROM dbo.Accounts WITH (UPDLOCK, HOLDLOCK) WHERE AccountId = @GlAccountId;
 
         -- Fetch Source Account
-        DECLARE @SrcBalance DECIMAL(19,4), @SrcLimit DECIMAL(19,4), @SrcStatus VARCHAR(20), @SrcBranchId INT, @SrcType VARCHAR(20);
+        DECLARE @SrcBalance DECIMAL(19,4), @SrcLimit DECIMAL(19,4), @SrcStatus VARCHAR(20), @SrcBranchId INT, @SrcAccNo VARCHAR(20);
         SELECT @SrcBalance = CAST(Balance AS DECIMAL(19,4)),
                @SrcLimit = CAST(DailyWithdrawalLimit AS DECIMAL(19,4)),
                @SrcStatus = AccountStatus,
                @SrcBranchId = BranchId,
-               @SrcType = AccountType
+               @SrcAccNo = AccountNumber
         FROM dbo.Accounts
         WHERE AccountId = @SourceAccountId;
 
@@ -1198,7 +1198,7 @@ BEGIN
             RETURN;
         END
 
-        IF @SrcStatus <> 'Active' OR @SrcType = 'SystemGL'
+        IF @SrcStatus <> 'Active' OR @SrcAccNo = 'GL-VAULT-DEL01'
         BEGIN
             ROLLBACK TRANSACTION;
             SET @StatusCode = 1;
@@ -1209,12 +1209,12 @@ BEGIN
         -- Fetch Target Account if Transfer
         IF @TxnType = 'Transfer'
         BEGIN
-            DECLARE @TgtStatus VARCHAR(20), @TgtType VARCHAR(20);
-            SELECT @TgtStatus = AccountStatus, @TgtType = AccountType
+            DECLARE @TgtStatus VARCHAR(20), @TgtAccNo VARCHAR(20);
+            SELECT @TgtStatus = AccountStatus, @TgtAccNo = AccountNumber
             FROM dbo.Accounts
             WHERE AccountId = @TargetAccountId;
 
-            IF @TgtStatus IS NULL OR @TgtStatus <> 'Active' OR @TgtType = 'SystemGL'
+            IF @TgtStatus IS NULL OR @TgtStatus <> 'Active' OR @TgtAccNo = 'GL-VAULT-DEL01'
             BEGIN
                 ROLLBACK TRANSACTION;
                 SET @StatusCode = 1;
@@ -1803,7 +1803,7 @@ BEGIN
          WHERE p.TransactionStatus = 'PendingApproval'
            AND (@BranchId IS NULL OR p.BranchId = @BranchId)) AS PendingApprovalCount,
         (SELECT COUNT(1) FROM dbo.Accounts a
-         WHERE a.AccountType <> 'SystemGL' AND a.AccountStatus = 'Active'
+         WHERE a.AccountNumber <> 'GL-VAULT-DEL01' AND a.AccountStatus = 'Active'
            AND (@BranchId IS NULL OR a.BranchId = @BranchId)) AS ActiveAccountCount
     FROM dbo.LedgerEntries le
     INNER JOIN dbo.TransactionHeaders th ON le.TransactionId = th.TransactionId
@@ -1867,7 +1867,7 @@ BEGIN
         DECLARE @CurrentStatus VARCHAR(20), @BranchId INT, @AccNo VARCHAR(20);
         SELECT @CurrentStatus = AccountStatus, @BranchId = BranchId, @AccNo = AccountNumber
         FROM dbo.Accounts WITH (UPDLOCK, HOLDLOCK)
-        WHERE AccountId = @AccountId AND AccountType <> 'SystemGL';
+        WHERE AccountId = @AccountId AND AccountNumber <> 'GL-VAULT-DEL01';
 
         IF @CurrentStatus IS NULL
         BEGIN
@@ -1922,7 +1922,7 @@ BEGIN
     FROM dbo.Accounts a
     INNER JOIN dbo.Customers c ON a.CustomerId = c.CustomerId
     LEFT JOIN dbo.Branches b ON a.BranchId = b.BranchId
-    WHERE a.AccountType <> 'SystemGL'
+    WHERE a.AccountNumber <> 'GL-VAULT-DEL01'
       AND (@BranchId IS NULL OR a.BranchId = @BranchId)
     ORDER BY a.AccountNumber;
 END;
@@ -1941,7 +1941,7 @@ BEGIN
         ISNULL(SUM(CASE WHEN TxnType = 'Deposit' AND ApprovalStatus = 'Posted' THEN Amount ELSE 0 END), 0.00) AS TotalDeposits,
         ISNULL(SUM(CASE WHEN TxnType IN ('Withdrawal', 'Transfer') AND ApprovalStatus = 'Posted' THEN Amount ELSE 0 END), 0.00) AS TotalWithdrawals,
         ISNULL(SUM(CASE WHEN ApprovalStatus = 'Flagged' THEN 1 ELSE 0 END), 0) AS FlaggedCount,
-        (SELECT COUNT(1) FROM dbo.Accounts WHERE AccountStatus = 'Active' AND AccountType <> 'SystemGL') AS ActiveAccountsCount
+        (SELECT COUNT(1) FROM dbo.Accounts WHERE AccountStatus = 'Active' AND AccountNumber <> 'GL-VAULT-DEL01') AS ActiveAccountsCount
     FROM dbo.Transactions;
 END;
 GO
@@ -1971,7 +1971,7 @@ BEGIN
     FROM dbo.Accounts a
     INNER JOIN dbo.Customers c ON a.CustomerId = c.CustomerId
     WHERE a.AccountStatus = 'Active'
-      AND a.AccountType <> 'SystemGL'
+      AND a.AccountNumber <> 'GL-VAULT-DEL01'
     ORDER BY a.AccountNumber;
 END;
 GO
