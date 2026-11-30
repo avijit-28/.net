@@ -54,6 +54,14 @@ namespace Webforms_Assignment1
                 return;
             }
 
+            if (string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase) &&
+                (targetUrl.StartsWith("~/TellerConsole.aspx", StringComparison.OrdinalIgnoreCase) ||
+                 targetUrl.StartsWith("~/Accounts.aspx", StringComparison.OrdinalIgnoreCase)))
+            {
+                Response.Redirect("~/CustomerPortal.aspx", true);
+                return;
+            }
+
             Response.Redirect(targetUrl, true);
         }
     }
