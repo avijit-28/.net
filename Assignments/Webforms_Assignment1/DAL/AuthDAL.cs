@@ -112,6 +112,7 @@ namespace Webforms_Assignment1.DAL
                         RegistrationApprovalStatus = reader["RegistrationStatus"] != DBNull.Value
                             ? reader["RegistrationStatus"].ToString()
                             : (reader["RegistrationApprovalStatus"] != DBNull.Value ? reader["RegistrationApprovalStatus"].ToString() : "Approved"),
+                        RequestedRoleName = reader["RequestedRoleName"] != DBNull.Value ? reader["RequestedRoleName"].ToString() : reader["RoleName"].ToString(),
                         FailedLoginCount = Convert.ToInt32(reader["FailedLoginCount"]),
                         LockedUntilUtc = reader["LockedUntilUtc"] != DBNull.Value ? Convert.ToDateTime(reader["LockedUntilUtc"]) : (DateTime?)null,
                         LastLoginUtc = reader["LastLoginAtUtc"] != DBNull.Value ? Convert.ToDateTime(reader["LastLoginAtUtc"]) : (DateTime?)null,
