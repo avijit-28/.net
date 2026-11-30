@@ -11,6 +11,17 @@ namespace Webforms_Assignment1
         protected global::System.Web.UI.WebControls.Label lblBranchScope;
         protected global::System.Web.UI.WebControls.Panel pnlAlert;
         protected global::System.Web.UI.WebControls.Label lblAlert;
+        protected global::System.Web.UI.WebControls.Panel pnlCreateAccount;
+        protected global::System.Web.UI.WebControls.TextBox txtNewFullName;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvNewName;
+        protected global::System.Web.UI.WebControls.TextBox txtNewPAN;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvNewPAN;
+        protected global::System.Web.UI.WebControls.TextBox txtNewMobile;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator rfvNewMobile;
+        protected global::System.Web.UI.WebControls.DropDownList ddlNewAccountType;
+        protected global::System.Web.UI.WebControls.TextBox txtNewInitialDeposit;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator revNewDeposit;
+        protected global::System.Web.UI.WebControls.Button btnCreateAccount;
         protected global::System.Web.UI.WebControls.Panel pnlReconciliation;
         protected global::System.Web.UI.WebControls.Label lblBalanceBadge;
         protected global::System.Web.UI.WebControls.Label lblRecDebits;
