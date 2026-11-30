@@ -6,7 +6,7 @@ GO
 
 -- =============================================================================================================
 
-CREATE   PROCEDURE dbo.usp_ProcessTransaction
+CREATE OR ALTER PROCEDURE dbo.usp_ProcessTransaction
     @SourceAccountId INT,
     @TargetAccountId INT = NULL,
     @TxnType VARCHAR(20),       -- 'Deposit', 'Withdrawal', 'Transfer'
@@ -195,4 +195,5 @@ BEGIN
     END CATCH
 END;
 GO
+
 
