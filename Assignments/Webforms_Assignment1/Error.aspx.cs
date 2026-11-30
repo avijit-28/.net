@@ -25,7 +25,7 @@ namespace Webforms_Assignment1
                 else if (code == "404")
                 {
                     lblErrorTitle.Text = "Page Not Found";
-                    lblErrorMessage.Text = "The requested VaultPulse page or resource could not be found.";
+                    lblErrorMessage.Text = "The requested FinShield page or resource could not be found.";
                 }
                 else
                 {
