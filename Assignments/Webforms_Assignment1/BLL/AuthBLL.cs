@@ -94,7 +94,8 @@ namespace Webforms_Assignment1.BLL
                 return new LoginResult { Success = false, Message = "Invalid username or password." };
             }
 
-            if (string.Equals(user.RegistrationApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(user.RegistrationApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(user.RegistrationApprovalStatus, "PendingApproval", StringComparison.OrdinalIgnoreCase))
             {
                 LogAudit(user.UserId, user.RoleName, user.BranchId, "AUTH.LOGIN_FAILED", "User", user.UserId.ToString(), "Failure", "REGISTRATION_PENDING", sourceIp, null);
                 return new LoginResult { Success = false, Message = "Your account registration is pending approval by higher authority." };
