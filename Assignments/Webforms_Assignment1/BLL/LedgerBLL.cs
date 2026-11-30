@@ -1,0 +1,348 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Security.Cryptography;
+using System.Text;
+using Webforms_Assignment1.DAL;
+using Webforms_Assignment1.Models;
+
+namespace Webforms_Assignment1.BLL
+{
+    public class LedgerBLL
+    {
+        private const decimal MaxSingleTransactionAmount = 100000000m; // 10 Crore INR safety cap
+
+        private readonly LedgerDAL _ledgerDAL;
+        private readonly AuditBLL _auditBLL;
+
+        public LedgerBLL()
+        {
+            _ledgerDAL = new LedgerDAL();
+            _auditBLL = new AuditBLL();
+        }
+
+        public LedgerTransactionResult PostTransaction(LedgerTransactionRequest request)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                return DeniedResult("AUTH.REQUIRED", "TransactionHeader", null, "Authentication is required to post transactions.");
+            }
+
+            if (request == null)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Transaction request is required." };
+            }
+
+            if (string.IsNullOrWhiteSpace(request.TxnType) ||
+                (request.TxnType != "Deposit" && request.TxnType != "Withdrawal" && request.TxnType != "Transfer"))
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Transaction type must be Deposit, Withdrawal, or Transfer." };
+            }
+
+            string requiredPerm = GetInitiatePermission(request.TxnType);
+            if (!AuthSession.HasPermission(requiredPerm))
+            {
+                return DeniedResult("RBAC.DENIED", "TransactionHeader", request.SourceAccountId.ToString(),
+                    $"Access denied: {requiredPerm} permission is required for {request.TxnType}.");
+            }
+
+            if (request.SourceAccountId <= 0)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Please select a valid source account." };
+            }
+
+            if (request.Amount <= 0m)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Transaction amount must be strictly greater than zero." };
+            }
+
+            if (request.Amount > MaxSingleTransactionAmount)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = $"Validation: Amount exceeds single-transaction cap of ₹{MaxSingleTransactionAmount:N2}." };
+            }
+
+            if (decimal.Round(request.Amount, 4) != request.Amount)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Amount cannot have more than 4 decimal places." };
+            }
+
+            if (request.TxnType == "Transfer")
+            {
+                if (!request.TargetAccountId.HasValue || request.TargetAccountId.Value <= 0)
+                {
+                    return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Target beneficiary account must be selected for transfers." };
+                }
+
+                if (request.SourceAccountId == request.TargetAccountId.Value)
+                {
+                    return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Source and target accounts cannot be identical." };
+                }
+            }
+            else
+            {
+                request.TargetAccountId = null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.IdempotencyKey))
+            {
+                string trimmedKey = request.IdempotencyKey.Trim();
+                if (trimmedKey.Length > 100)
+                {
+                    return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Idempotency key cannot exceed 100 characters." };
+                }
+
+                request.IdempotencyKey = trimmedKey;
+                if (string.IsNullOrWhiteSpace(request.RequestFingerprint))
+                {
+                    request.RequestFingerprint = ComputeRequestFingerprint(AuthSession.CurrentUserId.Value, request);
+                }
+            }
+
+            return _ledgerDAL.PostLedgerTransaction(request, AuthSession.CurrentUserId.Value, AuthSession.GetClientIp());
+        }
+
+        public LedgerTransactionResult ApproveTransaction(long transactionId, string reason)
+        {
+            return ApproveOrRejectTransaction(transactionId, "Approve", reason);
+        }
+
+        public LedgerTransactionResult RejectTransaction(long transactionId, string reason)
+        {
+            return ApproveOrRejectTransaction(transactionId, "Reject", reason);
+        }
+
+        public LedgerTransactionResult ApproveOrRejectTransaction(long transactionId, string decision, string reason)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                return DeniedResult("AUTH.REQUIRED", "TransactionHeader", transactionId.ToString(), "Authentication is required.");
+            }
+
+            if (transactionId <= 0)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Invalid transaction ID." };
+            }
+
+            if (decision != "Approve" && decision != "Reject")
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Decision must be Approve or Reject." };
+            }
+
+            string requiredPerm = decision == "Approve" ? "TXN.APPROVE" : "TXN.REJECT";
+            if (!AuthSession.HasPermission(requiredPerm))
+            {
+                return DeniedResult("RBAC.DENIED", "TransactionHeader", transactionId.ToString(),
+                    $"Access denied: {requiredPerm} permission is required.");
+            }
+
+            if (decision == "Reject" && string.IsNullOrWhiteSpace(reason))
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: A reason is mandatory when rejecting a transaction." };
+            }
+
+            return _ledgerDAL.ApproveOrRejectTransaction(transactionId, AuthSession.CurrentUserId.Value, decision, reason, AuthSession.GetClientIp());
+        }
+
+        public LedgerTransactionResult ReverseTransaction(long transactionId, string reason)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                return DeniedResult("AUTH.REQUIRED", "TransactionHeader", transactionId.ToString(), "Authentication is required.");
+            }
+
+            if (!AuthSession.HasPermission("TXN.REVERSE"))
+            {
+                return DeniedResult("RBAC.DENIED", "TransactionHeader", transactionId.ToString(),
+                    "Access denied: TXN.REVERSE permission is required.");
+            }
+
+            if (transactionId <= 0)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Invalid transaction ID." };
+            }
+
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: A reversal reason is mandatory." };
+            }
+
+            return _ledgerDAL.ReverseTransaction(transactionId, AuthSession.CurrentUserId.Value, reason, AuthSession.GetClientIp());
+        }
+
+        public DataTable GetLedgerTransactions(LedgerTransactionFilter filter)
+        {
+            if (!AuthSession.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            bool canReadAll = AuthSession.HasPermission("TXN.READ_ALL");
+            bool canReadBranch = AuthSession.HasPermission("TXN.READ_BRANCH");
+            bool canReadOwn = AuthSession.HasPermission("ACCOUNT.READ");
+
+            if (!canReadAll && !canReadBranch && !canReadOwn)
+            {
+                throw new UnauthorizedAccessException("Access denied: Transaction read permission is required.");
+            }
+
+            var effectiveFilter = filter ?? new LedgerTransactionFilter();
+            if (!canReadAll && AuthSession.CurrentBranchId.HasValue)
+            {
+                effectiveFilter.BranchId = AuthSession.CurrentBranchId.Value;
+            }
+
+            return _ledgerDAL.GetLedgerTransactions(effectiveFilter);
+        }
+
+        public List<ApprovalItem> GetPendingApprovals(int? branchId = null)
+        {
+            if (!AuthSession.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            if (!AuthSession.HasPermission("TXN.APPROVE") &&
+                !AuthSession.HasPermission("TXN.REJECT") &&
+                !AuthSession.HasPermission("TXN.READ_BRANCH") &&
+                !AuthSession.HasPermission("TXN.READ_ALL"))
+            {
+                throw new UnauthorizedAccessException("Access denied: Approval queue permission is required.");
+            }
+
+            int? effectiveBranchId = branchId;
+            if (!AuthSession.HasPermission("TXN.READ_ALL") && AuthSession.CurrentBranchId.HasValue)
+            {
+                effectiveBranchId = AuthSession.CurrentBranchId.Value;
+            }
+
+            return _ledgerDAL.GetPendingApprovals(effectiveBranchId);
+        }
+
+        public ReconciliationRow GetReconciliationReport(int? branchId = null)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.HasPermission("REPORT.BRANCH.READ"))
+            {
+                throw new UnauthorizedAccessException("Access denied: REPORT.BRANCH.READ permission is required.");
+            }
+
+            int? effectiveBranchId = branchId;
+            if (!AuthSession.HasPermission("TXN.READ_ALL") && AuthSession.CurrentBranchId.HasValue)
+            {
+                effectiveBranchId = AuthSession.CurrentBranchId.Value;
+            }
+
+            return _ledgerDAL.GetReconciliationReport(effectiveBranchId);
+        }
+
+        public LedgerTransactionResult FreezeOrUnfreezeAccount(int accountId, string newStatus, string reason)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                return DeniedResult("AUTH.REQUIRED", "Account", accountId.ToString(), "Authentication is required.");
+            }
+
+            if (accountId <= 0)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Invalid account ID." };
+            }
+
+            if (newStatus != "Active" && newStatus != "Frozen")
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Status must be Active or Frozen." };
+            }
+
+            string requiredPerm = newStatus == "Frozen" ? "ACCOUNT.FREEZE" : "ACCOUNT.UNFREEZE";
+            if (!AuthSession.HasPermission(requiredPerm))
+            {
+                return DeniedResult("RBAC.DENIED", "Account", accountId.ToString(),
+                    $"Access denied: {requiredPerm} permission is required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: A reason is mandatory for account status changes." };
+            }
+
+            return _ledgerDAL.FreezeOrUnfreezeAccount(accountId, newStatus, AuthSession.CurrentUserId.Value, reason);
+        }
+
+        public List<BranchAccountInfo> GetAccountsByBranch(int? branchId = null)
+        {
+            int? effectiveBranchId = ResolveAccountBranchScope(branchId);
+            return _ledgerDAL.GetAccountsByBranch(effectiveBranchId);
+        }
+
+        public DataTable GetAccountsByBranchTable(int? branchId = null)
+        {
+            int? effectiveBranchId = ResolveAccountBranchScope(branchId);
+            return _ledgerDAL.GetAccountsByBranchTable(effectiveBranchId);
+        }
+
+        private static int? ResolveAccountBranchScope(int? requestedBranchId)
+        {
+            if (!AuthSession.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            bool canReadAll = AuthSession.HasPermission("TXN.READ_ALL");
+            bool canReadBranch = AuthSession.HasPermission("ACCOUNT.READ_BRANCH");
+            bool canReadOwn = AuthSession.HasPermission("ACCOUNT.READ");
+
+            if (!canReadAll && !canReadBranch && !canReadOwn)
+            {
+                throw new UnauthorizedAccessException("Access denied: Account read permission is required.");
+            }
+
+            if (!canReadAll && AuthSession.CurrentBranchId.HasValue)
+            {
+                return AuthSession.CurrentBranchId.Value;
+            }
+
+            return requestedBranchId;
+        }
+
+        private static string GetInitiatePermission(string txnType)
+        {
+            switch (txnType)
+            {
+                case "Deposit":
+                    return "TXN.DEPOSIT.INITIATE";
+                case "Withdrawal":
+                    return "TXN.WITHDRAW.INITIATE";
+                case "Transfer":
+                    return "TXN.TRANSFER.INITIATE";
+                default:
+                    return "TXN.DEPOSIT.INITIATE";
+            }
+        }
+
+        private static string ComputeRequestFingerprint(int userId, LedgerTransactionRequest request)
+        {
+            string payload = $"{userId}|{request.SourceAccountId}|{request.TargetAccountId?.ToString() ?? ""}|{request.TxnType}|{request.Amount:F4}|{(request.Currency ?? "INR").ToUpperInvariant()}";
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(payload));
+                return BitConverter.ToString(hash).Replace("-", string.Empty).ToLowerInvariant();
+            }
+        }
+
+        private LedgerTransactionResult DeniedResult(string reasonCode, string entityType, string entityId, string message)
+        {
+            try
+            {
+                _auditBLL.LogEvent("RBAC.ACCESS_DENIED", entityType, entityId, "Denied", reasonCode, null);
+            }
+            catch
+            {
+                // Never mask authorization denial if audit write fails
+            }
+
+            return new LedgerTransactionResult
+            {
+                StatusCode = 1,
+                StatusMessage = message
+            };
+        }
+    }
+}
