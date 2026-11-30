@@ -151,8 +151,8 @@
                                             ErrorMessage="Amount is required." CssClass="text-danger small d-block mt-1"
                                             Display="Dynamic" ValidationGroup="TxnSubmit" />
                                         <asp:RegularExpressionValidator ID="revAmount" runat="server" ControlToValidate="txtAmount"
-                                            ValidationExpression="^\d+(\.\d{1,4})?$"
-                                            ErrorMessage="Enter a valid positive amount (up to 4 decimals)."
+                                            ValidationExpression="^\d+(\.\d{1,6})?$"
+                                            ErrorMessage="Enter a valid positive amount (up to 6 decimals)."
                                             CssClass="text-danger small d-block mt-1" Display="Dynamic" ValidationGroup="TxnSubmit" />
                                     </div>
 
