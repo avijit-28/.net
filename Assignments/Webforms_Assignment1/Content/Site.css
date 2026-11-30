@@ -445,6 +445,7 @@ input, select, textarea {
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     position: sticky;
     top: 0;
+    align-self: flex-start;
     height: 100vh;
     overflow-y: auto;
     z-index: 1030;
@@ -756,8 +757,8 @@ select.form-select {
 .border-secondary-subtle { border-color: #e2e8f0 !important; }
 
 /* Mobile & Tablet Responsive Polish */
-html, body {
-    overflow-x: hidden;
+body {
+    overflow-x: clip;
     max-width: 100%;
 }
 
