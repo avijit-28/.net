@@ -46,6 +46,23 @@ namespace Webforms_Assignment1.BLL
                     $"Access denied: {requiredPerm} permission is required for {request.TxnType}.");
             }
 
+            if (IsCustomerRole())
+            {
+                if (request.TxnType != "Transfer")
+                {
+                    return DeniedResult("RBAC.CUSTOMER_TRANSFER_ONLY", "TransactionHeader", request.SourceAccountId.ToString(),
+                        "Customers can only initiate self-service intra-bank transfers.");
+                }
+
+                List<BranchAccountInfo> ownAccounts = _ledgerDAL.GetCustomerOwnAccounts(AuthSession.CurrentUserId.Value);
+                bool ownsSource = ownAccounts.Exists(a => a.AccountId == request.SourceAccountId);
+                if (!ownsSource)
+                {
+                    return DeniedResult("RBAC.ACCOUNT_OWNERSHIP_DENIED", "TransactionHeader", request.SourceAccountId.ToString(),
+                        "Access denied: You can only transfer from your own account.");
+                }
+            }
+
             if (request.SourceAccountId <= 0)
             {
                 return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Please select a valid source account." };
@@ -176,11 +193,15 @@ namespace Webforms_Assignment1.BLL
                 throw new UnauthorizedAccessException("Authentication is required.");
             }
 
+            if (IsCustomerRole())
+            {
+                throw new UnauthorizedAccessException("Access denied: Customers must use GetCustomerOwnTransactions.");
+            }
+
             bool canReadAll = AuthSession.HasPermission("TXN.READ_ALL");
             bool canReadBranch = AuthSession.HasPermission("TXN.READ_BRANCH");
-            bool canReadOwn = AuthSession.HasPermission("ACCOUNT.READ");
 
-            if (!canReadAll && !canReadBranch && !canReadOwn)
+            if (!canReadAll && !canReadBranch)
             {
                 throw new UnauthorizedAccessException("Access denied: Transaction read permission is required.");
             }
@@ -199,6 +220,11 @@ namespace Webforms_Assignment1.BLL
             if (!AuthSession.IsAuthenticated)
             {
                 throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            if (IsCustomerRole())
+            {
+                throw new UnauthorizedAccessException("Access denied: Staff role required.");
             }
 
             if (!AuthSession.HasPermission("TXN.APPROVE") &&
@@ -220,9 +246,16 @@ namespace Webforms_Assignment1.BLL
 
         public ReconciliationRow GetReconciliationReport(int? branchId = null)
         {
-            if (!AuthSession.IsAuthenticated || !AuthSession.HasPermission("REPORT.BRANCH.READ"))
+            if (!AuthSession.IsAuthenticated || IsCustomerRole())
             {
-                throw new UnauthorizedAccessException("Access denied: REPORT.BRANCH.READ permission is required.");
+                throw new UnauthorizedAccessException("Access denied: Staff role required.");
+            }
+
+            if (!AuthSession.HasPermission("REPORT.BRANCH.READ") &&
+                !AuthSession.HasPermission("TXN.READ_BRANCH") &&
+                !AuthSession.HasPermission("TXN.READ_ALL"))
+            {
+                throw new UnauthorizedAccessException("Access denied: REPORT.BRANCH.READ or TXN.READ_BRANCH permission is required.");
             }
 
             int? effectiveBranchId = branchId;
@@ -278,24 +311,34 @@ namespace Webforms_Assignment1.BLL
             return _ledgerDAL.GetAccountsByBranchTable(effectiveBranchId);
         }
 
-        public List<BranchAccountInfo> GetCustomerAccounts()
+        public List<BranchAccountInfo> GetCustomerOwnAccounts()
         {
             if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
             {
                 throw new UnauthorizedAccessException("Authentication is required.");
             }
 
-            return _ledgerDAL.GetCustomerAccounts(AuthSession.CurrentUserId.Value);
+            return _ledgerDAL.GetCustomerOwnAccounts(AuthSession.CurrentUserId.Value);
+        }
+
+        public DataTable GetCustomerOwnTransactions(string txnType = null, string status = null)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            return _ledgerDAL.GetCustomerOwnTransactions(AuthSession.CurrentUserId.Value, txnType, status);
+        }
+
+        public List<BranchAccountInfo> GetCustomerAccounts()
+        {
+            return GetCustomerOwnAccounts();
         }
 
         public DataTable GetCustomerTransactions()
         {
-            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
-            {
-                throw new UnauthorizedAccessException("Authentication is required.");
-            }
-
-            return _ledgerDAL.GetCustomerTransactions(AuthSession.CurrentUserId.Value);
+            return GetCustomerOwnTransactions();
         }
 
         public LedgerTransactionResult CreateCustomerAccount(
@@ -304,6 +347,17 @@ namespace Webforms_Assignment1.BLL
             string mobileNo,
             string accountType,
             decimal initialDeposit)
+        {
+            return CreateCustomerAccount(fullName, panNumber, mobileNo, accountType, initialDeposit, AuthSession.CurrentBranchCode);
+        }
+
+        public LedgerTransactionResult CreateCustomerAccount(
+            string fullName,
+            string panNumber,
+            string mobileNo,
+            string accountType,
+            decimal initialDeposit,
+            string branchCode)
         {
             if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
             {
@@ -335,16 +389,17 @@ namespace Webforms_Assignment1.BLL
                 return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Initial deposit must be a non-negative amount with at most 4 decimal places." };
             }
 
-            string branchCode = string.IsNullOrWhiteSpace(AuthSession.CurrentBranchCode)
-                ? "DEL-01"
-                : AuthSession.CurrentBranchCode.Trim();
+            string effectiveBranchCode = string.IsNullOrWhiteSpace(branchCode)
+                ? (string.IsNullOrWhiteSpace(AuthSession.CurrentBranchCode) ? "DEL-01" : AuthSession.CurrentBranchCode.Trim())
+                : branchCode.Trim();
+
             return _ledgerDAL.CreateCustomerAccount(
                 fullName,
                 panNumber,
                 mobileNo,
                 accountType,
                 initialDeposit,
-                branchCode,
+                effectiveBranchCode,
                 AuthSession.CurrentUserId.Value);
         }
 
@@ -355,11 +410,15 @@ namespace Webforms_Assignment1.BLL
                 throw new UnauthorizedAccessException("Authentication is required.");
             }
 
+            if (IsCustomerRole())
+            {
+                throw new UnauthorizedAccessException("Access denied: Customers must use GetCustomerOwnAccounts.");
+            }
+
             bool canReadAll = AuthSession.HasPermission("TXN.READ_ALL");
             bool canReadBranch = AuthSession.HasPermission("ACCOUNT.READ_BRANCH");
-            bool canReadOwn = AuthSession.HasPermission("ACCOUNT.READ");
 
-            if (!canReadAll && !canReadBranch && !canReadOwn)
+            if (!canReadAll && !canReadBranch)
             {
                 throw new UnauthorizedAccessException("Access denied: Account read permission is required.");
             }
@@ -370,6 +429,11 @@ namespace Webforms_Assignment1.BLL
             }
 
             return requestedBranchId;
+        }
+
+        private static bool IsCustomerRole()
+        {
+            return string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetInitiatePermission(string txnType)
