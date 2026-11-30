@@ -37,7 +37,7 @@ namespace Webforms_Assignment1
 
         private void ConfigureRoleModules()
         {
-            bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
+            bool isCustomer = AuthSession.IsCustomer;
 
             pnlModCustomerPortal.Visible = isCustomer;
             pnlModTeller.Visible = !isCustomer && (AuthSession.HasPermission("TXN.READ_BRANCH") || AuthSession.HasPermission("TXN.READ_ALL"));
@@ -55,15 +55,16 @@ namespace Webforms_Assignment1
         {
             try
             {
-                bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
-                if (isCustomer)
+                if (AuthSession.IsCustomer)
                 {
-                    List<BranchAccountInfo> accounts = _ledgerBLL.GetCustomerAccounts();
+                    List<BranchAccountInfo> accounts = _ledgerBLL.GetCustomerOwnAccounts();
                     lblMyAccountsCount.Text = accounts.Count.ToString();
                     lblMyTotalBalance.Text = accounts.Sum(a => a.AvailableBalance).ToString("N2");
                     pnlKpiPersonal.Visible = true;
                 }
-                else if (AuthSession.HasPermission("REPORT.BRANCH.READ"))
+                else if (AuthSession.HasPermission("REPORT.BRANCH.READ")
+                    || AuthSession.HasPermission("TXN.READ_BRANCH")
+                    || AuthSession.HasPermission("TXN.READ_ALL"))
                 {
                     ReconciliationRow report = _ledgerBLL.GetReconciliationReport();
                     lblTotalCredits.Text = report.TotalCredits.ToString("N2");
@@ -86,10 +87,9 @@ namespace Webforms_Assignment1
         {
             try
             {
-                bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
-                if (isCustomer)
+                if (AuthSession.IsCustomer)
                 {
-                    DataTable dt = _ledgerBLL.GetCustomerTransactions();
+                    DataTable dt = _ledgerBLL.GetCustomerOwnTransactions();
                     BindTop10Txns(dt);
                 }
                 else if (AuthSession.HasPermission("TXN.READ_BRANCH") || AuthSession.HasPermission("TXN.READ_ALL"))
