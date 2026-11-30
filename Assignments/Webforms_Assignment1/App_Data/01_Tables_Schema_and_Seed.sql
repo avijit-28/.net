@@ -59,9 +59,29 @@ BEGIN
         FailedLoginCount    INT               NOT NULL CONSTRAINT DF_Users_FailedLoginCount DEFAULT (0),
         LockedUntilUtc      DATETIME2(3)      NULL,
         LastLoginAtUtc      DATETIME2(3)      NULL,
-        MustChangePassword  BIT               NOT NULL CONSTRAINT DF_Users_MustChangePassword DEFAULT (0),
-        CreatedAtUtc        DATETIME2(3)      NOT NULL CONSTRAINT DF_Users_CreatedAtUtc DEFAULT (SYSUTCDATETIME())
+        MustChangePassword          BIT               NOT NULL CONSTRAINT DF_Users_MustChangePassword DEFAULT (0),
+        RegistrationApprovalStatus  VARCHAR(20)       NOT NULL CONSTRAINT DF_Users_RegistrationApprovalStatus DEFAULT ('Approved'),
+        ApprovedByUserId            INT               NULL     CONSTRAINT FK_Users_ApprovedBy FOREIGN KEY REFERENCES dbo.Users(UserId),
+        CreatedAtUtc                DATETIME2(3)      NOT NULL CONSTRAINT DF_Users_CreatedAtUtc DEFAULT (SYSUTCDATETIME()),
+        CONSTRAINT CK_Users_RegistrationApprovalStatus CHECK (RegistrationApprovalStatus IN ('Approved', 'Pending', 'Rejected'))
     );
+END
+GO
+
+IF COL_LENGTH('dbo.Users', 'RegistrationApprovalStatus') IS NULL
+BEGIN
+    ALTER TABLE dbo.Users
+        ADD RegistrationApprovalStatus VARCHAR(20) NOT NULL
+            CONSTRAINT DF_Users_RegistrationApprovalStatus DEFAULT ('Approved')
+            CONSTRAINT CK_Users_RegistrationApprovalStatus CHECK (RegistrationApprovalStatus IN ('Approved', 'Pending', 'Rejected'));
+END
+GO
+
+IF COL_LENGTH('dbo.Users', 'ApprovedByUserId') IS NULL
+BEGIN
+    ALTER TABLE dbo.Users
+        ADD ApprovedByUserId INT NULL
+            CONSTRAINT FK_Users_ApprovedBy FOREIGN KEY REFERENCES dbo.Users(UserId);
 END
 GO
 
@@ -409,6 +429,7 @@ GO
     SELECT 'Teller', 'TXN.WITHDRAW.INITIATE' UNION ALL
     SELECT 'Teller', 'TXN.TRANSFER.INITIATE' UNION ALL
     SELECT 'Teller', 'TXN.READ_BRANCH' UNION ALL
+    SELECT 'Teller', 'REPORT.BRANCH.READ' UNION ALL
     -- Supervisor
     SELECT 'Supervisor', 'ACCOUNT.READ' UNION ALL
     SELECT 'Supervisor', 'ACCOUNT.READ_BRANCH' UNION ALL
@@ -457,6 +478,14 @@ INNER JOIN dbo.Permissions p ON p.PermissionCode = m.PermissionCode
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.RolePermissions rp WHERE rp.RoleId = r.RoleId AND rp.PermissionId = p.PermissionId
 );
+
+-- Ensure Customer role has ONLY ACCOUNT.READ and TXN.TRANSFER.INITIATE
+DELETE rp
+FROM dbo.RolePermissions rp
+INNER JOIN dbo.Roles r ON rp.RoleId = r.RoleId
+INNER JOIN dbo.Permissions p ON rp.PermissionId = p.PermissionId
+WHERE r.RoleName = 'Customer'
+  AND p.PermissionCode NOT IN ('ACCOUNT.READ', 'TXN.TRANSFER.INITIATE');
 GO
 
 -- Seed Internal Vault GL Customer & Account for strict balanced double-entry on Deposits/Withdrawals
@@ -525,4 +554,47 @@ INSERT INTO dbo.UserMfa (UserId, IsEnabled)
 SELECT u.UserId, 0
 FROM dbo.Users u
 WHERE NOT EXISTS (SELECT 1 FROM dbo.UserMfa m WHERE m.UserId = u.UserId);
+
+-- Link seeded customer1 to a Customers row and an active Savings account
+DECLARE @Cust1UserId INT = (SELECT UserId FROM dbo.Users WHERE Username = 'customer1');
+IF @Cust1UserId IS NOT NULL
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM dbo.Customers WHERE UserId = @Cust1UserId)
+    BEGIN
+        IF EXISTS (SELECT 1 FROM dbo.Customers WHERE PANNumber = 'CUST10001A')
+        BEGIN
+            UPDATE dbo.Customers
+            SET UserId = @Cust1UserId,
+                BranchId = ISNULL(BranchId, @DelId)
+            WHERE PANNumber = 'CUST10001A' AND UserId IS NULL;
+        END
+        ELSE IF COLUMNPROPERTY(OBJECT_ID('dbo.Customers'), 'CustomerId', 'IsIdentity') = 1
+        BEGIN
+            INSERT INTO dbo.Customers (FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId)
+            VALUES (N'Ananya Iyer', 'CUST10001A', '9810000001', 'Verified', GETDATE(), @DelId, @Cust1UserId);
+        END
+        ELSE
+        BEGIN
+            DECLARE @NextCustId INT = (SELECT ISNULL(MAX(CustomerId), 100) + 1 FROM dbo.Customers);
+            INSERT INTO dbo.Customers (CustomerId, FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId)
+            VALUES (@NextCustId, N'Ananya Iyer', 'CUST10001A', '9810000001', 'Verified', GETDATE(), @DelId, @Cust1UserId);
+        END
+    END
+
+    DECLARE @Cust1Id INT = (SELECT TOP 1 CustomerId FROM dbo.Customers WHERE UserId = @Cust1UserId);
+    IF @Cust1Id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE CustomerId = @Cust1Id)
+    BEGIN
+        IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
+        BEGIN
+            INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+            VALUES ('SB-1004-2026', @Cust1Id, 'Savings', 25000.00, 50000.00, 'Active', @DelId, 25000.0000);
+        END
+        ELSE
+        BEGIN
+            DECLARE @NextAccId INT = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
+            INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+            VALUES (@NextAccId, 'SB-1004-2026', @Cust1Id, 'Savings', 25000.00, 50000.00, 'Active', @DelId, 25000.0000);
+        END
+    END
+END
 GO
