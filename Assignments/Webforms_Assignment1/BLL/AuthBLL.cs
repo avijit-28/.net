@@ -97,8 +97,9 @@ namespace Webforms_Assignment1.BLL
             if (string.Equals(user.RegistrationApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(user.RegistrationApprovalStatus, "PendingApproval", StringComparison.OrdinalIgnoreCase))
             {
+                string requestedRole = !string.IsNullOrWhiteSpace(user.RequestedRoleName) ? user.RequestedRoleName : user.RoleName;
                 LogAudit(user.UserId, user.RoleName, user.BranchId, "AUTH.LOGIN_FAILED", "User", user.UserId.ToString(), "Failure", "REGISTRATION_PENDING", sourceIp, null);
-                return new LoginResult { Success = false, Message = "Your account registration is pending approval by higher authority." };
+                return new LoginResult { Success = false, Message = "Your registration for role '" + requestedRole + "' is pending approval by a higher authority." };
             }
 
             if (string.Equals(user.RegistrationApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))
