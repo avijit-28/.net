@@ -10,12 +10,15 @@ namespace Webforms_Assignment1
     public partial class Approvals : Page
     {
         private readonly LedgerBLL _ledgerBLL = new LedgerBLL();
+        private readonly AuthBLL _authBLL = new AuthBLL();
 
         protected void Page_Load(object sender, EventArgs e)
         {
             AuthSession.RequireAuth();
 
-            if (!AuthSession.HasPermission("TXN.APPROVE") && !AuthSession.HasPermission("TXN.REJECT"))
+            if (!AuthSession.HasPermission("TXN.APPROVE")
+                && !AuthSession.HasPermission("TXN.REJECT")
+                && !AuthSession.HasPermission("ROLE.ASSIGN"))
             {
                 Response.Redirect("~/Error.aspx?code=403", true);
                 return;
@@ -24,6 +27,7 @@ namespace Webforms_Assignment1
             if (!IsPostBack)
             {
                 BindApprovals();
+                BindPendingRegistrations();
             }
         }
 
@@ -31,6 +35,14 @@ namespace Webforms_Assignment1
         {
             try
             {
+                if (!AuthSession.HasPermission("TXN.APPROVE") && !AuthSession.HasPermission("TXN.REJECT"))
+                {
+                    lblPendingCount.Text = "0";
+                    gvApprovals.DataSource = new List<ApprovalItem>();
+                    gvApprovals.DataBind();
+                    return;
+                }
+
                 List<ApprovalItem> items = _ledgerBLL.GetPendingApprovals();
                 lblPendingCount.Text = items.Count.ToString();
                 gvApprovals.DataSource = items;
@@ -39,6 +51,23 @@ namespace Webforms_Assignment1
             catch (Exception)
             {
                 ShowAlert("Unable to load pending approval queue.", false);
+            }
+        }
+
+        private void BindPendingRegistrations()
+        {
+            try
+            {
+                List<PendingUserRegistration> regs = _authBLL.GetPendingUserRegistrations();
+                lblPendingRegCount.Text = regs.Count.ToString();
+                gvPendingRegistrations.DataSource = regs;
+                gvPendingRegistrations.DataBind();
+            }
+            catch (Exception)
+            {
+                lblPendingRegCount.Text = "0";
+                gvPendingRegistrations.DataSource = new List<PendingUserRegistration>();
+                gvPendingRegistrations.DataBind();
             }
         }
 
@@ -69,6 +98,31 @@ namespace Webforms_Assignment1
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
             BindApprovals();
+            BindPendingRegistrations();
+        }
+
+        protected void gvPendingRegistrations_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            AuthSession.RequireAuth();
+            if (e.CommandName != "ApproveReg" && e.CommandName != "RejectReg")
+            {
+                return;
+            }
+
+            string action = e.CommandName == "ApproveReg" ? "Approve" : "Reject";
+            string[] parts = (e.CommandArgument?.ToString() ?? string.Empty).Split('|');
+            if (parts.Length >= 1 && int.TryParse(parts[0], out int targetUserId))
+            {
+                hfDecisionType.Value = "Reg";
+                hfDecisionTxnId.Value = targetUserId.ToString();
+                hfDecisionAction.Value = action;
+                lblDecisionTitle.Text = action == "Approve" ? "Approve Staff Role Registration" : "Reject Staff Role Registration";
+                lblDecisionRef.Text = parts.Length > 1 ? parts[1] : ("User #" + targetUserId);
+                txtDecisionReason.Text = string.Empty;
+                btnConfirmDecision.CssClass = action == "Approve" ? "btn btn-success btn-sm" : "btn btn-danger btn-sm";
+                btnConfirmDecision.Text = action == "Approve" ? "Approve Registration" : "Reject Registration";
+                pnlDecisionModal.Visible = true;
+            }
         }
 
         protected void gvApprovals_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -100,6 +154,7 @@ namespace Webforms_Assignment1
                     return;
                 }
 
+                hfDecisionType.Value = "Txn";
                 hfDecisionTxnId.Value = txnId.ToString();
                 hfDecisionAction.Value = action;
                 lblDecisionTitle.Text = action == "Approve" ? "Confirm Transaction Approval" : "Confirm Transaction Rejection";
@@ -115,6 +170,32 @@ namespace Webforms_Assignment1
         {
             AuthSession.RequireAuth();
 
+            string decisionType = hfDecisionType.Value;
+            string action = hfDecisionAction.Value;
+            string reason = txtDecisionReason.Text.Trim();
+
+            if (decisionType == "Reg")
+            {
+                if (!int.TryParse(hfDecisionTxnId.Value, out int targetUserId) || targetUserId <= 0)
+                {
+                    ShowAlert("Invalid user ID.", false);
+                    pnlDecisionModal.Visible = false;
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(reason))
+                {
+                    ShowAlert("A reason is mandatory for registration approval/rejection.", false);
+                    return;
+                }
+
+                AuthResult regRes = _authBLL.ApproveOrRejectUserRegistration(targetUserId, action, reason);
+                pnlDecisionModal.Visible = false;
+                ShowAlert(regRes.Message, regRes.Success);
+                BindPendingRegistrations();
+                return;
+            }
+
             if (!long.TryParse(hfDecisionTxnId.Value, out long txnId) || txnId <= 0)
             {
                 ShowAlert("Invalid transaction ID.", false);
@@ -122,7 +203,6 @@ namespace Webforms_Assignment1
                 return;
             }
 
-            string action = hfDecisionAction.Value;
             string requiredPerm = action == "Approve" ? "TXN.APPROVE" : "TXN.REJECT";
             if (!AuthSession.HasPermission(requiredPerm))
             {
@@ -131,7 +211,6 @@ namespace Webforms_Assignment1
                 return;
             }
 
-            string reason = txtDecisionReason.Text.Trim();
             if (string.IsNullOrWhiteSpace(reason))
             {
                 ShowAlert("A supervisor reason is mandatory for approval/rejection.", false);
