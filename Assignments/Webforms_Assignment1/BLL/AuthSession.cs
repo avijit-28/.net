@@ -188,6 +188,16 @@ namespace Webforms_Assignment1.BLL
             }
         }
 
+        public static bool IsCustomer
+        {
+            get { return IsAuthenticated && string.Equals(CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase); }
+        }
+
+        public static bool IsStaff
+        {
+            get { return IsAuthenticated && !IsCustomer; }
+        }
+
         public static bool HasPermission(string permissionCode)
         {
             if (!IsAuthenticated || string.IsNullOrWhiteSpace(permissionCode))
