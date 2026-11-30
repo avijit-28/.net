@@ -20,6 +20,54 @@
             <asp:Label ID="lblAlert" runat="server" />
         </asp:Panel>
 
+        <!-- Create New Customer Account (Teller / ACCOUNT.CREATE) -->
+        <asp:Panel ID="pnlCreateAccount" runat="server" Visible="false" CssClass="card border-0 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-person-plus me-2 text-primary"></i>Create New Customer Account</h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Teller Onboarding</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Customer Full Name</label>
+                        <asp:TextBox ID="txtNewFullName" runat="server" CssClass="form-control form-control-sm" MaxLength="100" placeholder="Full legal name" />
+                        <asp:RequiredFieldValidator ID="rfvNewName" runat="server" ControlToValidate="txtNewFullName"
+                            ErrorMessage="Name required." CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">PAN (10 chars)</label>
+                        <asp:TextBox ID="txtNewPAN" runat="server" CssClass="form-control form-control-sm font-mono text-uppercase" MaxLength="10" placeholder="ABCDE1234F" />
+                        <asp:RequiredFieldValidator ID="rfvNewPAN" runat="server" ControlToValidate="txtNewPAN"
+                            ErrorMessage="PAN required." CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Mobile No</label>
+                        <asp:TextBox ID="txtNewMobile" runat="server" CssClass="form-control form-control-sm font-mono" MaxLength="15" placeholder="9876543210" />
+                        <asp:RequiredFieldValidator ID="rfvNewMobile" runat="server" ControlToValidate="txtNewMobile"
+                            ErrorMessage="Mobile required." CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Account Type</label>
+                        <asp:DropDownList ID="ddlNewAccountType" runat="server" CssClass="form-select form-select-sm">
+                            <asp:ListItem Text="Savings" Value="Savings" />
+                            <asp:ListItem Text="Current" Value="Current" />
+                        </asp:DropDownList>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Initial Deposit (&#8377;)</label>
+                        <asp:TextBox ID="txtNewInitialDeposit" runat="server" CssClass="form-control form-control-sm font-mono" Text="1000.00" />
+                        <asp:RegularExpressionValidator ID="revNewDeposit" runat="server" ControlToValidate="txtNewInitialDeposit"
+                            ValidationExpression="^\d+(\.\d{1,4})?$" ErrorMessage="Invalid amount."
+                            CssClass="text-danger small d-block" Display="Dynamic" ValidationGroup="CreateAcc" />
+                    </div>
+                    <div class="col-md-1 d-grid">
+                        <asp:Button ID="btnCreateAccount" runat="server" Text="Create" CssClass="btn btn-sm btn-primary fw-semibold"
+                            ValidationGroup="CreateAcc" OnClick="btnCreateAccount_Click" />
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
+
         <!-- Reconciliation Report -->
         <asp:Panel ID="pnlReconciliation" runat="server" Visible="false" CssClass="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
