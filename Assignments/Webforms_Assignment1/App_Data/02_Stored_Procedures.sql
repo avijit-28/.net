@@ -23,6 +23,8 @@ CREATE OR ALTER PROCEDURE dbo.usp_RegisterUser
     @BranchCode          VARCHAR(20) = 'DEL-01',
     @MustChangePassword  BIT = 0,
     @ActorUserId         INT = NULL,
+    @PANNumber           VARCHAR(10) = NULL,
+    @MobileNo            VARCHAR(15) = NULL,
     @NewUserId           INT OUTPUT,
     @StatusCode          INT OUTPUT,
     @StatusMessage       VARCHAR(255) OUTPUT
@@ -63,11 +65,20 @@ BEGIN
         RETURN;
     END
 
+    DECLARE @IsActive BIT = CASE WHEN @RoleName IN ('Teller', 'Supervisor', 'BranchManager', 'Auditor') THEN 0 ELSE 1 END;
+    DECLARE @RegStatus VARCHAR(20) = CASE WHEN @RoleName IN ('Teller', 'Supervisor', 'BranchManager', 'Auditor') THEN 'Pending' ELSE 'Approved' END;
+
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        INSERT INTO dbo.Users (Username, Email, FullName, PasswordHash, PasswordSalt, PrimaryRoleId, BranchId, IsActive, MustChangePassword)
-        VALUES (@Username, @Email, @FullName, @PasswordHash, @PasswordSalt, @RoleId, @BranchId, 1, @MustChangePassword);
+        INSERT INTO dbo.Users (
+            Username, Email, FullName, PasswordHash, PasswordSalt, PrimaryRoleId, BranchId,
+            IsActive, MustChangePassword, RegistrationApprovalStatus
+        )
+        VALUES (
+            @Username, @Email, @FullName, @PasswordHash, @PasswordSalt, @RoleId, @BranchId,
+            @IsActive, @MustChangePassword, @RegStatus
+        );
 
         SET @NewUserId = SCOPE_IDENTITY();
 
@@ -75,13 +86,57 @@ BEGIN
         INSERT INTO dbo.UserBranches (UserId, BranchId, IsPrimary) VALUES (@NewUserId, @BranchId, 1);
         INSERT INTO dbo.UserMfa (UserId, IsEnabled) VALUES (@NewUserId, 0);
 
+        IF @RoleName = 'Customer'
+        BEGIN
+            DECLARE @CleanPan VARCHAR(10) = NULLIF(UPPER(LTRIM(RTRIM(@PANNumber))), '');
+            DECLARE @CleanMobile VARCHAR(15) = NULLIF(LTRIM(RTRIM(@MobileNo)), '');
+            IF @CleanPan IS NULL
+                SET @CleanPan = CONCAT('CUS', RIGHT(CONCAT('0000000', @NewUserId), 7));
+            IF @CleanMobile IS NULL
+                SET @CleanMobile = '9000000000';
+
+            DECLARE @NewCustomerId INT;
+            IF COLUMNPROPERTY(OBJECT_ID('dbo.Customers'), 'CustomerId', 'IsIdentity') = 1
+            BEGIN
+                INSERT INTO dbo.Customers (FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId)
+                VALUES (LEFT(@FullName, 100), @CleanPan, @CleanMobile, 'Verified', GETDATE(), @BranchId, @NewUserId);
+                SET @NewCustomerId = SCOPE_IDENTITY();
+            END
+            ELSE
+            BEGIN
+                SET @NewCustomerId = (SELECT ISNULL(MAX(CustomerId), 100) + 1 FROM dbo.Customers);
+                INSERT INTO dbo.Customers (CustomerId, FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId)
+                VALUES (@NewCustomerId, LEFT(@FullName, 100), @CleanPan, @CleanMobile, 'Verified', GETDATE(), @BranchId, @NewUserId);
+            END
+
+            DECLARE @NewAccNo VARCHAR(20) = CONCAT('SB-', RIGHT(CONCAT('0000', @NewUserId), 4), '-', YEAR(SYSUTCDATETIME()));
+            WHILE EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountNumber = @NewAccNo)
+                SET @NewAccNo = CONCAT('SB-', RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-', YEAR(SYSUTCDATETIME()));
+
+            IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
+            BEGIN
+                INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+                VALUES (@NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
+            END
+            ELSE
+            BEGIN
+                DECLARE @NextAccId INT = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
+                INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+                VALUES (@NextAccId, @NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
+            END
+        END
+
         INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, BranchId, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
-        VALUES (@ActorUserId, @RoleName, @BranchId, 'USER.CREATED', 'User', CAST(@NewUserId AS VARCHAR(50)), 'Success',
-                CONCAT('{"username":"', @Username, '","role":"', @RoleName, '"}'));
+        VALUES (@ActorUserId, @RoleName, @BranchId,
+                CASE WHEN @RegStatus = 'Pending' THEN 'USER.REGISTERED_PENDING' ELSE 'USER.CREATED' END,
+                'User', CAST(@NewUserId AS VARCHAR(50)), 'Success',
+                CONCAT('{"username":"', @Username, '","role":"', @RoleName, '","approvalStatus":"', @RegStatus, '"}'));
 
         COMMIT TRANSACTION;
         SET @StatusCode = 0;
-        SET @StatusMessage = 'User registered successfully.';
+        SET @StatusMessage = CASE WHEN @RegStatus = 'Pending'
+                                  THEN 'Registration submitted and pending supervisor/admin approval.'
+                                  ELSE 'User registered successfully.' END;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -114,6 +169,7 @@ BEGIN
         u.LockedUntilUtc,
         u.LastLoginAtUtc,
         u.MustChangePassword,
+        u.RegistrationApprovalStatus,
         ISNULL(m.IsEnabled, 0) AS MfaEnabled
     FROM dbo.Users u
     INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
@@ -656,6 +712,38 @@ BEGIN
         SET @StatusCode = 1;
         SET @StatusMessage = 'Transfer requires a valid distinct target account.';
         RETURN;
+    END
+
+    -- Customer self-service enforcement: only Transfer from own account
+    IF @InitiatedByUserId IS NOT NULL
+    BEGIN
+        DECLARE @InitiatorRole VARCHAR(50);
+        SELECT @InitiatorRole = r.RoleName
+        FROM dbo.Users u
+        INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+        WHERE u.UserId = @InitiatedByUserId;
+
+        IF @InitiatorRole = 'Customer'
+        BEGIN
+            IF @TxnType <> 'Transfer'
+            BEGIN
+                SET @StatusCode = 1;
+                SET @StatusMessage = 'Customers can only initiate Transfer transactions.';
+                RETURN;
+            END
+
+            IF NOT EXISTS (
+                SELECT 1
+                FROM dbo.Accounts a
+                INNER JOIN dbo.Customers c ON a.CustomerId = c.CustomerId
+                WHERE a.AccountId = @SourceAccountId AND c.UserId = @InitiatedByUserId
+            )
+            BEGIN
+                SET @StatusCode = 1;
+                SET @StatusMessage = 'Access Denied: Customers can only transfer from their own accounts.';
+                RETURN;
+            END
+        END
     END
 
     -- Idempotency Replay Check
@@ -1456,6 +1544,333 @@ BEGIN
     WHERE a.AccountNumber <> 'GL-VAULT-DEL01'
       AND (@BranchId IS NULL OR a.BranchId = @BranchId)
     ORDER BY a.AccountNumber;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetPendingUserRegistrations
+    @ActorUserId  INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ActorRole VARCHAR(50), @ActorBranchId INT;
+    SELECT @ActorRole = r.RoleName, @ActorBranchId = u.BranchId
+    FROM dbo.Users u
+    INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+    WHERE u.UserId = @ActorUserId AND u.IsActive = 1;
+
+    SELECT
+        u.UserId,
+        u.Username,
+        u.Email,
+        u.FullName,
+        r.RoleName,
+        u.BranchId,
+        b.BranchCode,
+        b.BranchName,
+        u.RegistrationApprovalStatus,
+        u.CreatedAtUtc
+    FROM dbo.Users u
+    INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+    LEFT JOIN dbo.Branches b ON u.BranchId = b.BranchId
+    WHERE u.RegistrationApprovalStatus = 'Pending'
+      AND (
+          (@ActorRole = 'Supervisor' AND r.RoleName = 'Teller' AND u.BranchId = @ActorBranchId)
+          OR (@ActorRole = 'BranchManager' AND r.RoleName IN ('Teller', 'Supervisor') AND u.BranchId = @ActorBranchId)
+          OR (@ActorRole IN ('SecurityAdmin', 'SystemAdmin') AND r.RoleName IN ('BranchManager', 'Auditor'))
+      )
+    ORDER BY u.CreatedAtUtc ASC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ApproveOrRejectUserRegistration
+    @TargetUserId   INT,
+    @ActorUserId    INT,
+    @Decision       VARCHAR(20), -- 'Approve', 'Reject'
+    @Reason         NVARCHAR(255) = NULL,
+    @StatusCode     INT OUTPUT,
+    @StatusMessage  VARCHAR(255) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF @Decision NOT IN ('Approve', 'Reject')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Decision must be Approve or Reject.';
+        RETURN;
+    END
+
+    IF @TargetUserId = @ActorUserId
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Users cannot approve or reject their own registration.';
+        RETURN;
+    END
+
+    DECLARE @ActorRole VARCHAR(50), @ActorBranchId INT, @ActorActive BIT;
+    SELECT @ActorRole = r.RoleName, @ActorBranchId = u.BranchId, @ActorActive = u.IsActive
+    FROM dbo.Users u
+    INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+    WHERE u.UserId = @ActorUserId;
+
+    IF @ActorRole IS NULL OR @ActorActive = 0
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Actor account is invalid or inactive.';
+        RETURN;
+    END
+
+    DECLARE @TargetRole VARCHAR(50), @TargetBranchId INT, @TargetRegStatus VARCHAR(20), @TargetUsername VARCHAR(80);
+    SELECT @TargetRole = r.RoleName,
+           @TargetBranchId = u.BranchId,
+           @TargetRegStatus = u.RegistrationApprovalStatus,
+           @TargetUsername = u.Username
+    FROM dbo.Users u
+    INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+    WHERE u.UserId = @TargetUserId;
+
+    IF @TargetRole IS NULL
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Target user not found.';
+        RETURN;
+    END
+
+    IF @TargetRegStatus <> 'Pending'
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = CONCAT('User registration is already ', @TargetRegStatus, '.');
+        RETURN;
+    END
+
+    DECLARE @IsAuthorized BIT = 0;
+    IF @TargetRole = 'Teller' AND @ActorRole IN ('Supervisor', 'BranchManager') AND @ActorBranchId = @TargetBranchId
+        SET @IsAuthorized = 1;
+    ELSE IF @TargetRole = 'Supervisor' AND @ActorRole = 'BranchManager' AND @ActorBranchId = @TargetBranchId
+        SET @IsAuthorized = 1;
+    ELSE IF @TargetRole IN ('BranchManager', 'Auditor') AND @ActorRole IN ('SecurityAdmin', 'SystemAdmin')
+        SET @IsAuthorized = 1;
+
+    IF @IsAuthorized = 0
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Hierarchy Violation: You are not authorized to approve/reject this role or branch.';
+        RETURN;
+    END
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF @Decision = 'Approve'
+        BEGIN
+            UPDATE dbo.Users
+            SET IsActive = 1,
+                RegistrationApprovalStatus = 'Approved',
+                ApprovedByUserId = @ActorUserId
+            WHERE UserId = @TargetUserId;
+        END
+        ELSE
+        BEGIN
+            UPDATE dbo.Users
+            SET IsActive = 0,
+                RegistrationApprovalStatus = 'Rejected',
+                ApprovedByUserId = @ActorUserId
+            WHERE UserId = @TargetUserId;
+        END
+
+        INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, BranchId, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
+        VALUES (@ActorUserId, @ActorRole, @TargetBranchId,
+                CASE WHEN @Decision = 'Approve' THEN 'USER.REGISTRATION_APPROVED' ELSE 'USER.REGISTRATION_REJECTED' END,
+                'User', CAST(@TargetUserId AS VARCHAR(50)), 'Success',
+                CONCAT('{"username":"', @TargetUsername, '","role":"', @TargetRole, '","reason":"', ISNULL(@Reason, ''), '"}'));
+
+        COMMIT TRANSACTION;
+        SET @StatusCode = 0;
+        SET @StatusMessage = CONCAT('Registration for ', @TargetUsername, ' ', LOWER(@Decision), 'd.');
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        SET @StatusCode = 2;
+        SET @StatusMessage = ERROR_MESSAGE();
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetCustomerAccounts
+    @UserId  INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        a.AccountId,
+        a.AccountNumber,
+        a.CustomerId,
+        c.FullName AS CustomerName,
+        c.PANNumber,
+        a.AccountType,
+        a.Balance,
+        ISNULL(a.AvailableBalance, a.Balance) AS AvailableBalance,
+        a.DailyWithdrawalLimit,
+        a.AccountStatus,
+        a.BranchId,
+        b.BranchCode,
+        b.BranchName
+    FROM dbo.Accounts a
+    INNER JOIN dbo.Customers c ON a.CustomerId = c.CustomerId
+    LEFT JOIN dbo.Branches b ON a.BranchId = b.BranchId
+    WHERE c.UserId = @UserId
+      AND a.AccountNumber <> 'GL-VAULT-DEL01'
+    ORDER BY a.AccountNumber;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetCustomerTransactions
+    @UserId  INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        th.TransactionId,
+        th.ReferenceNo,
+        th.BranchId,
+        b.BranchCode,
+        th.SourceAccountId,
+        sa.AccountNumber AS SourceAccountNumber,
+        th.TargetAccountId,
+        ta.AccountNumber AS TargetAccountNumber,
+        th.TxnType,
+        th.Amount,
+        th.Currency,
+        th.TransactionStatus,
+        th.ApprovalStatus,
+        th.RiskStatus,
+        th.InitiatedByUserId,
+        iu.Username AS InitiatedByUsername,
+        th.ApprovedByUserId,
+        au.Username AS ApprovedByUsername,
+        th.ReversedByTransactionId,
+        th.Remarks,
+        th.CreatedAtUtc,
+        th.CompletedAtUtc
+    FROM dbo.TransactionHeaders th
+    LEFT JOIN dbo.Branches b ON th.BranchId = b.BranchId
+    INNER JOIN dbo.Accounts sa ON th.SourceAccountId = sa.AccountId
+    LEFT JOIN dbo.Customers sc ON sa.CustomerId = sc.CustomerId
+    LEFT JOIN dbo.Accounts ta ON th.TargetAccountId = ta.AccountId
+    LEFT JOIN dbo.Customers tc ON ta.CustomerId = tc.CustomerId
+    LEFT JOIN dbo.Users iu ON th.InitiatedByUserId = iu.UserId
+    LEFT JOIN dbo.Users au ON th.ApprovedByUserId = au.UserId
+    WHERE sc.UserId = @UserId OR tc.UserId = @UserId
+    ORDER BY th.CreatedAtUtc DESC, th.TransactionId DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CreateCustomerAccount
+    @FullName          NVARCHAR(100),
+    @PANNumber         VARCHAR(10),
+    @MobileNo          VARCHAR(15),
+    @AccountType       VARCHAR(20),
+    @InitialDeposit    DECIMAL(19,4),
+    @BranchId          INT,
+    @ActorUserId       INT,
+    @NewAccountNumber  VARCHAR(20) OUTPUT,
+    @StatusCode        INT OUTPUT,
+    @StatusMessage     VARCHAR(255) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    SET @NewAccountNumber = '';
+
+    IF @AccountType NOT IN ('Savings', 'Current')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'AccountType must be Savings or Current.';
+        RETURN;
+    END
+
+    IF @InitialDeposit < 0
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Initial deposit cannot be negative.';
+        RETURN;
+    END
+
+    IF NULLIF(LTRIM(RTRIM(@FullName)), '') IS NULL
+       OR NULLIF(LTRIM(RTRIM(@PANNumber)), '') IS NULL
+       OR NULLIF(LTRIM(RTRIM(@MobileNo)), '') IS NULL
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'FullName, PANNumber, and MobileNo are required.';
+        RETURN;
+    END
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Branches WHERE BranchId = @BranchId AND IsActive = 1)
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Invalid or inactive branch.';
+        RETURN;
+    END
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @CleanPan VARCHAR(10) = UPPER(LTRIM(RTRIM(@PANNumber)));
+        DECLARE @CustomerId INT = (SELECT TOP 1 CustomerId FROM dbo.Customers WHERE PANNumber = @CleanPan);
+
+        IF @CustomerId IS NULL
+        BEGIN
+            IF COLUMNPROPERTY(OBJECT_ID('dbo.Customers'), 'CustomerId', 'IsIdentity') = 1
+            BEGIN
+                INSERT INTO dbo.Customers (FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId)
+                VALUES (LTRIM(RTRIM(@FullName)), @CleanPan, LTRIM(RTRIM(@MobileNo)), 'Verified', GETDATE(), @BranchId);
+                SET @CustomerId = SCOPE_IDENTITY();
+            END
+            ELSE
+            BEGIN
+                SET @CustomerId = (SELECT ISNULL(MAX(CustomerId), 100) + 1 FROM dbo.Customers);
+                INSERT INTO dbo.Customers (CustomerId, FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId)
+                VALUES (@CustomerId, LTRIM(RTRIM(@FullName)), @CleanPan, LTRIM(RTRIM(@MobileNo)), 'Verified', GETDATE(), @BranchId);
+            END
+        END
+
+        DECLARE @Prefix VARCHAR(3) = CASE WHEN @AccountType = 'Savings' THEN 'SB-' ELSE 'CA-' END;
+        SET @NewAccountNumber = CONCAT(@Prefix, RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-', YEAR(SYSUTCDATETIME()));
+        WHILE EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountNumber = @NewAccountNumber)
+            SET @NewAccountNumber = CONCAT(@Prefix, RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-', YEAR(SYSUTCDATETIME()));
+
+        DECLARE @NewAccountId INT;
+        IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
+        BEGIN
+            INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+            VALUES (@NewAccountNumber, @CustomerId, @AccountType, CAST(@InitialDeposit AS DECIMAL(18,2)), 50000.00, 'Active', @BranchId, @InitialDeposit);
+            SET @NewAccountId = SCOPE_IDENTITY();
+        END
+        ELSE
+        BEGIN
+            SET @NewAccountId = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
+            INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+            VALUES (@NewAccountId, @NewAccountNumber, @CustomerId, @AccountType, CAST(@InitialDeposit AS DECIMAL(18,2)), 50000.00, 'Active', @BranchId, @InitialDeposit);
+        END
+
+        INSERT INTO dbo.AuditEvents (ActorUserId, BranchId, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
+        VALUES (@ActorUserId, @BranchId, 'ACCOUNT.CREATED', 'Account', CAST(@NewAccountId AS VARCHAR(50)), 'Success',
+                CONCAT('{"accountNumber":"', @NewAccountNumber, '","accountType":"', @AccountType, '","initialDeposit":', @InitialDeposit, '}'));
+
+        COMMIT TRANSACTION;
+        SET @StatusCode = 0;
+        SET @StatusMessage = CONCAT('Account ', @NewAccountNumber, ' created successfully.');
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        SET @StatusCode = 2;
+        SET @StatusMessage = ERROR_MESSAGE();
+    END CATCH
 END;
 GO
 
