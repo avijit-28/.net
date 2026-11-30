@@ -278,6 +278,74 @@ namespace Webforms_Assignment1.BLL
             return _ledgerDAL.GetAccountsByBranchTable(effectiveBranchId);
         }
 
+        public List<BranchAccountInfo> GetCustomerAccounts()
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            return _ledgerDAL.GetCustomerAccounts(AuthSession.CurrentUserId.Value);
+        }
+
+        public DataTable GetCustomerTransactions()
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
+            }
+
+            return _ledgerDAL.GetCustomerTransactions(AuthSession.CurrentUserId.Value);
+        }
+
+        public LedgerTransactionResult CreateCustomerAccount(
+            string fullName,
+            string panNumber,
+            string mobileNo,
+            string accountType,
+            decimal initialDeposit)
+        {
+            if (!AuthSession.IsAuthenticated || !AuthSession.CurrentUserId.HasValue)
+            {
+                return DeniedResult("AUTH.REQUIRED", "Account", null, "Authentication is required.");
+            }
+
+            if (!AuthSession.HasPermission("ACCOUNT.CREATE"))
+            {
+                return DeniedResult("RBAC.DENIED", "Account", null, "Access denied: ACCOUNT.CREATE permission is required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(panNumber) || string.IsNullOrWhiteSpace(mobileNo))
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Customer full name, PAN number, and mobile number are required." };
+            }
+
+            if (panNumber.Trim().Length != 10)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: PAN number must be 10 characters." };
+            }
+
+            if (accountType != "Savings" && accountType != "Current")
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Account type must be Savings or Current." };
+            }
+
+            if (initialDeposit < 0m || decimal.Round(initialDeposit, 4) != initialDeposit)
+            {
+                return new LedgerTransactionResult { StatusCode = 1, StatusMessage = "Validation: Initial deposit must be a non-negative amount with at most 4 decimal places." };
+            }
+
+            int branchId = AuthSession.CurrentBranchId ?? 1;
+            return _ledgerDAL.CreateCustomerAccount(
+                fullName,
+                panNumber,
+                mobileNo,
+                accountType,
+                initialDeposit,
+                branchId,
+                AuthSession.CurrentUserId.Value);
+        }
+
         private static int? ResolveAccountBranchScope(int? requestedBranchId)
         {
             if (!AuthSession.IsAuthenticated)
