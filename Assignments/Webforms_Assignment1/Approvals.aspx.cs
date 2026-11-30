@@ -151,8 +151,6 @@ namespace Webforms_Assignment1
             txtDecisionReason.Text = action == "Approve" ? "KYC verified and approved by Bank Manager." : string.Empty;
             pnlDecisionModal.Visible = true;
         }
-            BindPendingRegistrations();
-        }
 
         protected void gvPendingRegistrations_RowCommand(object sender, GridViewCommandEventArgs e)
         {
