@@ -40,12 +40,19 @@
         </asp:ScriptManager>
 
         <div class="vp-app-shell">
+            <div id="vpSidebarBackdrop" class="vp-sidebar-backdrop" onclick="document.getElementById('vpSidebar').classList.remove('show'); this.classList.remove('show');"></div>
             <!-- Left Navigation Sidebar -->
             <aside id="vpSidebar" class="vp-sidebar">
-                <a class="vp-sidebar-brand" runat="server" href="~/Default.aspx">
-                    <span class="vp-brand-icon"><i class="bi bi-shield-check"></i></span>
-                    <span>VaultPulse<span style="color:#60a5fa;">.NET</span></span>
-                </a>
+                <div class="d-flex align-items-center justify-content-between">
+                    <a class="vp-sidebar-brand flex-grow-1" runat="server" href="~/Default.aspx">
+                        <span class="vp-brand-icon"><i class="bi bi-shield-check"></i></span>
+                        <span>VaultPulse<span style="color:#60a5fa;">.NET</span></span>
+                    </a>
+                    <button type="button" class="btn btn-link text-light d-lg-none me-2 p-1" aria-label="Close navigation"
+                        onclick="document.getElementById('vpSidebar').classList.remove('show'); document.getElementById('vpSidebarBackdrop').classList.remove('show');">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
 
                 <nav class="vp-sidebar-nav">
                     <div class="vp-nav-section">Portal</div>
