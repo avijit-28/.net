@@ -17,7 +17,9 @@ namespace Webforms_Assignment1.DAL
             string roleName,
             string branchCode = "DEL-01",
             bool mustChangePassword = false,
-            int? actorUserId = null)
+            int? actorUserId = null,
+            string panNumber = null,
+            string mobileNo = null)
         {
             var result = new AuthResult();
 
@@ -40,6 +42,14 @@ namespace Webforms_Assignment1.DAL
                 cmd.Parameters.Add(new SqlParameter("@ActorUserId", SqlDbType.Int)
                 {
                     Value = actorUserId.HasValue ? (object)actorUserId.Value : DBNull.Value
+                });
+                cmd.Parameters.Add(new SqlParameter("@PANNumber", SqlDbType.VarChar, 10)
+                {
+                    Value = !string.IsNullOrWhiteSpace(panNumber) ? (object)panNumber.Trim().ToUpperInvariant() : DBNull.Value
+                });
+                cmd.Parameters.Add(new SqlParameter("@MobileNo", SqlDbType.VarChar, 15)
+                {
+                    Value = !string.IsNullOrWhiteSpace(mobileNo) ? (object)mobileNo.Trim() : DBNull.Value
                 });
 
                 var pNewUserId = new SqlParameter("@NewUserId", SqlDbType.Int) { Direction = ParameterDirection.Output };
@@ -99,6 +109,7 @@ namespace Webforms_Assignment1.DAL
                         BranchCode = reader["BranchCode"] != DBNull.Value ? reader["BranchCode"].ToString() : null,
                         BranchName = reader["BranchName"] != DBNull.Value ? reader["BranchName"].ToString() : null,
                         IsActive = Convert.ToBoolean(reader["IsActive"]),
+                        RegistrationApprovalStatus = reader["RegistrationApprovalStatus"] != DBNull.Value ? reader["RegistrationApprovalStatus"].ToString() : "Approved",
                         FailedLoginCount = Convert.ToInt32(reader["FailedLoginCount"]),
                         LockedUntilUtc = reader["LockedUntilUtc"] != DBNull.Value ? Convert.ToDateTime(reader["LockedUntilUtc"]) : (DateTime?)null,
                         LastLoginUtc = reader["LastLoginAtUtc"] != DBNull.Value ? Convert.ToDateTime(reader["LastLoginAtUtc"]) : (DateTime?)null,
@@ -343,6 +354,73 @@ namespace Webforms_Assignment1.DAL
             }
 
             return events;
+        }
+
+        public List<PendingUserRegistration> GetPendingUserRegistrations(int actorUserId)
+        {
+            var list = new List<PendingUserRegistration>();
+
+            using (var conn = DbHelper.GetConnection())
+            using (var cmd = new SqlCommand("dbo.usp_GetPendingUserRegistrations", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add(new SqlParameter("@ActorUserId", SqlDbType.Int) { Value = actorUserId });
+
+                conn.Open();
+                using (var reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        list.Add(new PendingUserRegistration
+                        {
+                            UserId = Convert.ToInt32(reader["UserId"]),
+                            Username = reader["Username"].ToString(),
+                            Email = reader["Email"].ToString(),
+                            FullName = reader["FullName"].ToString(),
+                            RoleName = reader["RoleName"].ToString(),
+                            BranchId = reader["BranchId"] != DBNull.Value ? Convert.ToInt32(reader["BranchId"]) : (int?)null,
+                            BranchCode = reader["BranchCode"] != DBNull.Value ? reader["BranchCode"].ToString() : null,
+                            BranchName = reader["BranchName"] != DBNull.Value ? reader["BranchName"].ToString() : null,
+                            RegistrationApprovalStatus = reader["RegistrationApprovalStatus"].ToString(),
+                            CreatedAtUtc = Convert.ToDateTime(reader["CreatedAtUtc"])
+                        });
+                    }
+                }
+            }
+
+            return list;
+        }
+
+        public AuthResult ApproveOrRejectUserRegistration(int targetUserId, int actorUserId, string decision, string reason)
+        {
+            var result = new AuthResult();
+
+            using (var conn = DbHelper.GetConnection())
+            using (var cmd = new SqlCommand("dbo.usp_ApproveOrRejectUserRegistration", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add(new SqlParameter("@TargetUserId", SqlDbType.Int) { Value = targetUserId });
+                cmd.Parameters.Add(new SqlParameter("@ActorUserId", SqlDbType.Int) { Value = actorUserId });
+                cmd.Parameters.Add(new SqlParameter("@Decision", SqlDbType.VarChar, 20) { Value = decision });
+                cmd.Parameters.Add(new SqlParameter("@Reason", SqlDbType.NVarChar, 255)
+                {
+                    Value = !string.IsNullOrWhiteSpace(reason) ? (object)reason.Trim() : DBNull.Value
+                });
+
+                var pStatusCode = new SqlParameter("@StatusCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                var pStatusMessage = new SqlParameter("@StatusMessage", SqlDbType.VarChar, 255) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(pStatusCode);
+                cmd.Parameters.Add(pStatusMessage);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                result.StatusCode = pStatusCode.Value != DBNull.Value ? Convert.ToInt32(pStatusCode.Value) : 2;
+                result.Success = result.StatusCode == 0;
+                result.Message = pStatusMessage.Value != DBNull.Value ? pStatusMessage.Value.ToString() : string.Empty;
+            }
+
+            return result;
         }
     }
 }
