@@ -1,21 +1,420 @@
-﻿/* Wrapping element */
-/* Set some basic padding to keep content from hitting the edges */
-.body-content {
-    margin-top: 15px;
-    padding-left: 15px;
-    padding-right: 15px;
+﻿/* ==========================================================================
+   VaultPulse Fintech Design System - Enterprise Banking Console
+   ========================================================================== */
+
+:root {
+    --vp-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --vp-font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    
+    --vp-navy-950: #090d16;
+    --vp-navy-900: #0f172a;
+    --vp-navy-800: #1e293b;
+    --vp-navy-700: #334155;
+    
+    --vp-primary-600: #2563eb;
+    --vp-primary-500: #3b82f6;
+    --vp-primary-50: #eff6ff;
+    
+    --vp-emerald-600: #059669;
+    --vp-emerald-500: #10b981;
+    --vp-emerald-50: #ecfdf5;
+    
+    --vp-amber-600: #d97706;
+    --vp-amber-500: #f59e0b;
+    --vp-amber-50: #fffbeb;
+    
+    --vp-rose-600: #e11d48;
+    --vp-rose-500: #f43f5e;
+    --vp-rose-50: #fff1f2;
+    
+    --vp-card-border: #e2e8f0;
+    --vp-bg-main: #f8fafc;
 }
 
-/* Set widths on the form inputs since otherwise they're 100% wide */
-input,
-select,
-textarea {
-    max-width: 280px;
+body {
+    font-family: var(--vp-font-sans);
+    background-color: var(--vp-bg-main);
+    color: var(--vp-navy-800);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
 }
 
-/* Responsive: Portrait tablets and up */
-@media screen and (min-width: 768px) {
-    .body-content {
-        padding: 0;
-    }
+/* Fix WebForms default input constraint */
+input, select, textarea {
+    max-width: 100% !important;
+}
+
+/* Monospace Currency / Numbers */
+.font-mono {
+    font-family: var(--vp-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Header & Navbar
+   ========================================================================== */
+.vp-navbar {
+    background: linear-gradient(180deg, var(--vp-navy-900) 0%, var(--vp-navy-950) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25);
+}
+
+.vp-brand {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff !important;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.vp-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    border-radius: 8px;
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+    color: white;
+}
+
+.vp-pill-status {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #34d399;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.vp-pill-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background-color: #10b981;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #10b981;
+    animation: vp-pulse 2s infinite;
+}
+
+@keyframes vp-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* ==========================================================================
+   KPI Summary Cards (Zone 1)
+   ========================================================================== */
+.vp-kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--vp-card-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.vp-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08);
+}
+
+.vp-kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+}
+
+.vp-kpi-deposit::after { background: linear-gradient(90deg, #10b981, #059669); }
+.vp-kpi-withdrawal::after { background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+.vp-kpi-flagged::after { background: linear-gradient(90deg, #f59e0b, #d97706); }
+.vp-kpi-accounts::after { background: linear-gradient(90deg, #8b5cf6, #6d28d9); }
+
+.vp-kpi-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.vp-kpi-deposit .vp-kpi-icon-wrapper { background: var(--vp-emerald-50); color: var(--vp-emerald-600); }
+.vp-kpi-withdrawal .vp-kpi-icon-wrapper { background: var(--vp-primary-50); color: var(--vp-primary-600); }
+.vp-kpi-flagged .vp-kpi-icon-wrapper { background: var(--vp-amber-50); color: var(--vp-amber-600); }
+.vp-kpi-accounts .vp-kpi-icon-wrapper { background: #f5f3ff; color: #7c3aed; }
+
+.vp-kpi-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--vp-navy-700);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+}
+
+.vp-kpi-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+}
+
+/* ==========================================================================
+   Account Snapshot Banner (Zone 2)
+   ========================================================================== */
+.vp-account-snapshot {
+    background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+.vp-snapshot-item {
+    padding: 0.25rem 0.75rem;
+    border-right: 1px solid #e2e8f0;
+}
+.vp-snapshot-item:last-child {
+    border-right: none;
+}
+
+/* ==========================================================================
+   Fintech Segmented Radio Toggle (TxnType)
+   ========================================================================== */
+.vp-segmented-radios {
+    background: #f1f5f9;
+    border-radius: 10px;
+    padding: 4px;
+    display: flex;
+    border: 1px solid var(--vp-card-border);
+}
+
+.vp-segmented-radios table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+}
+
+.vp-segmented-radios td {
+    padding: 0 4px;
+}
+
+.vp-segmented-radios input[type="radio"] {
+    display: none;
+}
+
+.vp-segmented-radios label {
+    display: block;
+    text-align: center;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--vp-navy-700);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.vp-segmented-radios input[type="radio"]:checked + label {
+    background: #ffffff;
+    color: var(--vp-primary-600);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   Modern Form Inputs
+   ========================================================================== */
+.form-control, .form-select {
+    border: 1px solid var(--vp-card-border);
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.925rem;
+    transition: all 0.2s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--vp-primary-500);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.vp-btn-submit {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    transition: all 0.2s ease;
+}
+
+.vp-btn-submit:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   Audit Ledger Table (Zone 3 GridView)
+   ========================================================================== */
+.vp-table-card {
+    background: #ffffff;
+    border: 1px solid var(--vp-card-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.vp-table {
+    margin-bottom: 0;
+    width: 100%;
+}
+
+.vp-table th {
+    background: #f8fafc;
+    color: var(--vp-navy-700);
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.85rem 1rem;
+    border-bottom: 2px solid var(--vp-card-border);
+    vertical-align: middle;
+}
+
+.vp-table th a {
+    color: var(--vp-navy-700);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.vp-table th a:hover {
+    color: var(--vp-primary-600);
+}
+
+.vp-table td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    font-size: 0.875rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.vp-table tr:hover td {
+    background-color: #f8fafc;
+}
+
+/* Status Badges */
+.vp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.vp-badge-posted {
+    background-color: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.vp-badge-flagged {
+    background-color: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.vp-badge-reversed {
+    background-color: #fff1f2;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+}
+
+/* GridView Pagination */
+.vp-table-pager {
+    background: #ffffff;
+    border-top: 1px solid var(--vp-card-border);
+    padding: 0.75rem 1rem;
+}
+
+.vp-table-pager table {
+    margin: 0 auto;
+}
+
+.vp-table-pager td {
+    padding: 0 3px;
+    border: none;
+}
+
+.vp-table-pager a, .vp-table-pager span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--vp-card-border);
+    color: var(--vp-navy-700);
+}
+
+.vp-table-pager span {
+    background: var(--vp-primary-600);
+    color: #ffffff;
+    border-color: var(--vp-primary-600);
+}
+
+.vp-table-pager a:hover {
+    background: #f1f5f9;
+    color: var(--vp-primary-600);
+}
+
+/* ==========================================================================
+   UpdateProgress Backdrop Spinner
+   ========================================================================== */
+.vp-progress-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vp-progress-card {
+    background: #ffffff;
+    padding: 1.5rem 2rem;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.8);
 }
