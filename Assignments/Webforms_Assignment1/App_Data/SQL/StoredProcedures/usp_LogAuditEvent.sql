@@ -8,7 +8,7 @@ GO
 -- 8. DOUBLE-ENTRY LEDGER, APPROVAL, AUDIT & ACCOUNT STORED PROCEDURES
 -- =================================================================================================
 
-CREATE   PROCEDURE dbo.usp_LogAuditEvent
+CREATE OR ALTER PROCEDURE dbo.usp_LogAuditEvent
     @ActorUserId        INT = NULL,
     @ActorRoleSnapshot  VARCHAR(100) = NULL,
     @BranchId           INT = NULL,
@@ -34,4 +34,5 @@ BEGIN
     );
 END;
 GO
+
 
