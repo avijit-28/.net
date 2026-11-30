@@ -17,6 +17,8 @@ namespace Webforms_Assignment1.Models
         public string BranchName { get; set; }
         public bool IsActive { get; set; }
         public string RegistrationApprovalStatus { get; set; }
+        public string RegistrationStatus { get { return RegistrationApprovalStatus; } set { RegistrationApprovalStatus = value; } }
+        public string RequestedRoleName { get; set; }
         public int FailedLoginCount { get; set; }
         public DateTime? LockedUntilUtc { get; set; }
         public DateTime? LastLoginUtc { get; set; }
@@ -117,5 +119,9 @@ namespace Webforms_Assignment1.Models
         public string BranchName { get; set; }
         public string RegistrationApprovalStatus { get; set; }
         public DateTime CreatedAtUtc { get; set; }
+    }
+
+    public class PendingRegistrationItem : PendingUserRegistration
+    {
     }
 }
