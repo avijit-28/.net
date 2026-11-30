@@ -30,6 +30,7 @@
                         <asp:Button ID="btnCloseDecision" runat="server" CssClass="btn-close btn-close-white" OnClick="btnCancelDecision_Click" CausesValidation="false" />
                     </div>
                     <div class="modal-body">
+                        <asp:HiddenField ID="hfDecisionType" runat="server" Value="Txn" />
                         <asp:HiddenField ID="hfDecisionTxnId" runat="server" />
                         <asp:HiddenField ID="hfDecisionAction" runat="server" />
                         <p class="mb-2">
@@ -106,5 +107,46 @@
                 </div>
             </div>
         </div>
+
+        <!-- Pending Staff Role Registrations -->
+        <asp:Panel ID="pnlPendingRegs" runat="server" CssClass="card border-0 shadow-sm rounded-3 mt-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-person-check me-2 text-primary"></i>Pending Staff Role Registrations</h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono">
+                    <asp:Label ID="lblPendingRegCount" runat="server" Text="0" /> Pending
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <asp:GridView ID="gvPendingRegistrations" runat="server" AutoGenerateColumns="false"
+                        CssClass="table table-hover align-middle mb-0" GridLines="None"
+                        OnRowCommand="gvPendingRegistrations_RowCommand"
+                        EmptyDataText="No pending staff role registrations requiring your approval.">
+                        <Columns>
+                            <asp:BoundField DataField="Username" HeaderText="Username" ItemStyle-CssClass="font-mono fw-semibold" />
+                            <asp:BoundField DataField="FullName" HeaderText="Full Name" />
+                            <asp:BoundField DataField="Email" HeaderText="Email" ItemStyle-CssClass="small" />
+                            <asp:BoundField DataField="RoleName" HeaderText="Requested Role" ItemStyle-CssClass="fw-semibold text-primary" />
+                            <asp:BoundField DataField="BranchCode" HeaderText="Branch" ItemStyle-CssClass="font-mono small" />
+                            <asp:BoundField DataField="CreatedAtUtc" HeaderText="Requested (UTC)" DataFormatString="{0:MM-dd HH:mm}" ItemStyle-CssClass="font-mono small" />
+                            <asp:TemplateField HeaderText="Decision" ItemStyle-CssClass="text-end">
+                                <ItemTemplate>
+                                    <asp:LinkButton ID="lnkApproveReg" runat="server" CommandName="ApproveReg"
+                                        CommandArgument='<%# Eval("UserId") + "|" + Eval("Username") + " (" + Eval("RoleName") + ")" %>'
+                                        CssClass="btn btn-sm btn-success py-0 px-2 me-1" CausesValidation="false">
+                                        Approve
+                                    </asp:LinkButton>
+                                    <asp:LinkButton ID="lnkRejectReg" runat="server" CommandName="RejectReg"
+                                        CommandArgument='<%# Eval("UserId") + "|" + Eval("Username") + " (" + Eval("RoleName") + ")" %>'
+                                        CssClass="btn btn-sm btn-outline-danger py-0 px-2" CausesValidation="false">
+                                        Reject
+                                    </asp:LinkButton>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                        </Columns>
+                    </asp:GridView>
+                </div>
+            </div>
+        </asp:Panel>
     </div>
 </asp:Content>
