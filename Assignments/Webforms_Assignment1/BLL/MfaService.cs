@@ -22,7 +22,7 @@ namespace Webforms_Assignment1.BLL
             return _mfaDal.GetUserMfaState(userId);
         }
 
-        public EnrollmentChallengeResult BeginEnrollment(int userId, string username, string issuer = "VaultPulse")
+        public EnrollmentChallengeResult BeginEnrollment(int userId, string username, string issuer = "FinShield")
         {
             if (userId <= 0 || string.IsNullOrWhiteSpace(username))
             {
@@ -42,7 +42,7 @@ namespace Webforms_Assignment1.BLL
 
             _mfaDal.BeginMfaEnrollment(userId, challengeId, encryptedSecret, expiresAtUtc);
 
-            string safeIssuer = Uri.EscapeDataString(string.IsNullOrWhiteSpace(issuer) ? "VaultPulse" : issuer.Trim());
+            string safeIssuer = Uri.EscapeDataString(string.IsNullOrWhiteSpace(issuer) ? "FinShield" : issuer.Trim());
             string safeAccount = Uri.EscapeDataString(username.Trim());
             string otpAuthUri = string.Format(
                 "otpauth://totp/{0}:{1}?secret={2}&issuer={0}&algorithm=SHA1&digits=6&period=30",
