@@ -66,18 +66,19 @@ BEGIN
     END
 
     DECLARE @IsActive BIT = CASE WHEN @RoleName IN ('Teller', 'Supervisor', 'BranchManager', 'Auditor') THEN 0 ELSE 1 END;
-    DECLARE @RegStatus VARCHAR(20) = CASE WHEN @RoleName IN ('Teller', 'Supervisor', 'BranchManager', 'Auditor') THEN 'Pending' ELSE 'Approved' END;
+    DECLARE @RegApprovalStatus VARCHAR(20) = CASE WHEN @RoleName IN ('Teller', 'Supervisor', 'BranchManager', 'Auditor') THEN 'Pending' ELSE 'Approved' END;
+    DECLARE @RegStatus VARCHAR(20) = CASE WHEN @RoleName IN ('Teller', 'Supervisor', 'BranchManager', 'Auditor') THEN 'PendingApproval' ELSE 'Approved' END;
 
     BEGIN TRY
         BEGIN TRANSACTION;
 
         INSERT INTO dbo.Users (
             Username, Email, FullName, PasswordHash, PasswordSalt, PrimaryRoleId, BranchId,
-            IsActive, MustChangePassword, RegistrationApprovalStatus
+            IsActive, MustChangePassword, RegistrationApprovalStatus, RegistrationStatus, RequestedRoleName
         )
         VALUES (
             @Username, @Email, @FullName, @PasswordHash, @PasswordSalt, @RoleId, @BranchId,
-            @IsActive, @MustChangePassword, @RegStatus
+            @IsActive, @MustChangePassword, @RegApprovalStatus, @RegStatus, @RoleName
         );
 
         SET @NewUserId = SCOPE_IDENTITY();
@@ -109,32 +110,35 @@ BEGIN
                 VALUES (@NewCustomerId, LEFT(@FullName, 100), @CleanPan, @CleanMobile, 'Verified', GETDATE(), @BranchId, @NewUserId);
             END
 
-            DECLARE @NewAccNo VARCHAR(20) = CONCAT('SB-', RIGHT(CONCAT('0000', @NewUserId), 4), '-', YEAR(SYSUTCDATETIME()));
-            WHILE EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountNumber = @NewAccNo)
-                SET @NewAccNo = CONCAT('SB-', RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-', YEAR(SYSUTCDATETIME()));
+            IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE CustomerId = @NewCustomerId)
+            BEGIN
+                DECLARE @NewAccNo VARCHAR(20) = CONCAT('SB-', RIGHT(CONCAT('0000', CAST(@NewCustomerId AS VARCHAR(10))), 4), '-2026');
+                WHILE EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountNumber = @NewAccNo)
+                    SET @NewAccNo = CONCAT('SB-', RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-2026');
 
-            IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
-            BEGIN
-                INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
-                VALUES (@NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
-            END
-            ELSE
-            BEGIN
-                DECLARE @NextAccId INT = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
-                INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
-                VALUES (@NextAccId, @NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
+                IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
+                BEGIN
+                    INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+                    VALUES (@NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
+                END
+                ELSE
+                BEGIN
+                    DECLARE @NextAccId INT = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
+                    INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+                    VALUES (@NextAccId, @NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
+                END
             END
         END
 
         INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, BranchId, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
         VALUES (@ActorUserId, @RoleName, @BranchId,
-                CASE WHEN @RegStatus = 'Pending' THEN 'USER.REGISTERED_PENDING' ELSE 'USER.CREATED' END,
+                CASE WHEN @RegStatus = 'PendingApproval' THEN 'USER.REGISTERED_PENDING' ELSE 'USER.CREATED' END,
                 'User', CAST(@NewUserId AS VARCHAR(50)), 'Success',
-                CONCAT('{"username":"', @Username, '","role":"', @RoleName, '","approvalStatus":"', @RegStatus, '"}'));
+                CONCAT('{"username":"', @Username, '","role":"', @RoleName, '","registrationStatus":"', @RegStatus, '"}'));
 
         COMMIT TRANSACTION;
         SET @StatusCode = 0;
-        SET @StatusMessage = CASE WHEN @RegStatus = 'Pending'
+        SET @StatusMessage = CASE WHEN @RegStatus = 'PendingApproval'
                                   THEN 'Registration submitted and pending supervisor/admin approval.'
                                   ELSE 'User registered successfully.' END;
     END TRY
@@ -170,6 +174,8 @@ BEGIN
         u.LastLoginAtUtc,
         u.MustChangePassword,
         u.RegistrationApprovalStatus,
+        u.RegistrationStatus,
+        COALESCE(u.RequestedRoleName, r.RoleName) AS RequestedRoleName,
         ISNULL(m.IsEnabled, 0) AS MfaEnabled
     FROM dbo.Users u
     INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
@@ -1548,7 +1554,7 @@ END;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.usp_GetPendingUserRegistrations
-    @ActorUserId  INT
+    @ApproverUserId  INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1557,27 +1563,29 @@ BEGIN
     SELECT @ActorRole = r.RoleName, @ActorBranchId = u.BranchId
     FROM dbo.Users u
     INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
-    WHERE u.UserId = @ActorUserId AND u.IsActive = 1;
+    WHERE u.UserId = @ApproverUserId AND u.IsActive = 1;
 
     SELECT
         u.UserId,
         u.Username,
         u.Email,
         u.FullName,
+        COALESCE(u.RequestedRoleName, r.RoleName) AS RequestedRoleName,
         r.RoleName,
         u.BranchId,
         b.BranchCode,
         b.BranchName,
         u.RegistrationApprovalStatus,
+        u.RegistrationStatus,
         u.CreatedAtUtc
     FROM dbo.Users u
     INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
     LEFT JOIN dbo.Branches b ON u.BranchId = b.BranchId
-    WHERE u.RegistrationApprovalStatus = 'Pending'
+    WHERE (u.RegistrationStatus = 'PendingApproval' OR u.RegistrationApprovalStatus = 'Pending')
       AND (
-          (@ActorRole = 'Supervisor' AND r.RoleName = 'Teller' AND u.BranchId = @ActorBranchId)
-          OR (@ActorRole = 'BranchManager' AND r.RoleName IN ('Teller', 'Supervisor') AND u.BranchId = @ActorBranchId)
-          OR (@ActorRole IN ('SecurityAdmin', 'SystemAdmin') AND r.RoleName IN ('BranchManager', 'Auditor'))
+          (@ActorRole = 'Supervisor' AND COALESCE(u.RequestedRoleName, r.RoleName) = 'Teller' AND u.BranchId = @ActorBranchId)
+          OR (@ActorRole = 'BranchManager' AND COALESCE(u.RequestedRoleName, r.RoleName) IN ('Teller', 'Supervisor') AND u.BranchId = @ActorBranchId)
+          OR (@ActorRole IN ('SecurityAdmin', 'SystemAdmin') AND COALESCE(u.RequestedRoleName, r.RoleName) IN ('BranchManager', 'Auditor', 'Teller', 'Supervisor'))
       )
     ORDER BY u.CreatedAtUtc ASC;
 END;
@@ -1622,10 +1630,11 @@ BEGIN
         RETURN;
     END
 
-    DECLARE @TargetRole VARCHAR(50), @TargetBranchId INT, @TargetRegStatus VARCHAR(20), @TargetUsername VARCHAR(80);
-    SELECT @TargetRole = r.RoleName,
+    DECLARE @TargetRole VARCHAR(50), @TargetBranchId INT, @TargetRegStatus VARCHAR(20), @TargetRegApproval VARCHAR(20), @TargetUsername VARCHAR(80);
+    SELECT @TargetRole = COALESCE(u.RequestedRoleName, r.RoleName),
            @TargetBranchId = u.BranchId,
-           @TargetRegStatus = u.RegistrationApprovalStatus,
+           @TargetRegStatus = u.RegistrationStatus,
+           @TargetRegApproval = u.RegistrationApprovalStatus,
            @TargetUsername = u.Username
     FROM dbo.Users u
     INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
@@ -1638,7 +1647,7 @@ BEGIN
         RETURN;
     END
 
-    IF @TargetRegStatus <> 'Pending'
+    IF @TargetRegStatus <> 'PendingApproval' AND @TargetRegApproval <> 'Pending'
     BEGIN
         SET @StatusCode = 1;
         SET @StatusMessage = CONCAT('User registration is already ', @TargetRegStatus, '.');
@@ -1650,7 +1659,7 @@ BEGIN
         SET @IsAuthorized = 1;
     ELSE IF @TargetRole = 'Supervisor' AND @ActorRole = 'BranchManager' AND @ActorBranchId = @TargetBranchId
         SET @IsAuthorized = 1;
-    ELSE IF @TargetRole IN ('BranchManager', 'Auditor') AND @ActorRole IN ('SecurityAdmin', 'SystemAdmin')
+    ELSE IF @TargetRole IN ('BranchManager', 'Auditor', 'Teller', 'Supervisor') AND @ActorRole IN ('SecurityAdmin', 'SystemAdmin')
         SET @IsAuthorized = 1;
 
     IF @IsAuthorized = 0
@@ -1660,6 +1669,8 @@ BEGIN
         RETURN;
     END
 
+    DECLARE @RequestedRoleId INT = (SELECT RoleId FROM dbo.Roles WHERE RoleName = @TargetRole);
+
     BEGIN TRY
         BEGIN TRANSACTION;
 
@@ -1668,14 +1679,23 @@ BEGIN
             UPDATE dbo.Users
             SET IsActive = 1,
                 RegistrationApprovalStatus = 'Approved',
+                RegistrationStatus = 'Approved',
+                PrimaryRoleId = ISNULL(@RequestedRoleId, PrimaryRoleId),
                 ApprovedByUserId = @ActorUserId
             WHERE UserId = @TargetUserId;
+
+            IF @RequestedRoleId IS NOT NULL
+            BEGIN
+                DELETE FROM dbo.UserRoles WHERE UserId = @TargetUserId;
+                INSERT INTO dbo.UserRoles (UserId, RoleId) VALUES (@TargetUserId, @RequestedRoleId);
+            END
         END
         ELSE
         BEGIN
             UPDATE dbo.Users
             SET IsActive = 0,
                 RegistrationApprovalStatus = 'Rejected',
+                RegistrationStatus = 'Rejected',
                 ApprovedByUserId = @ActorUserId
             WHERE UserId = @TargetUserId;
         END
