@@ -266,14 +266,25 @@ namespace Webforms_Assignment1.BLL
                 ctx.Session.Abandon();
             }
 
-            if (ctx != null && ctx.Response != null && ctx.Request != null && ctx.Request.Cookies["ASP.NET_SessionId"] != null)
+            if (ctx != null && ctx.Response != null && ctx.Request != null)
             {
-                var expiredCookie = new HttpCookie("ASP.NET_SessionId", string.Empty)
+                if (ctx.Request.Cookies["ASP.NET_SessionId"] != null)
                 {
-                    Expires = DateTime.UtcNow.AddDays(-1),
-                    HttpOnly = true
-                };
-                ctx.Response.Cookies.Add(expiredCookie);
+                    ctx.Response.Cookies.Add(new HttpCookie("ASP.NET_SessionId", string.Empty)
+                    {
+                        Expires = DateTime.UtcNow.AddDays(-1),
+                        HttpOnly = true
+                    });
+                }
+
+                if (ctx.Request.Cookies[AuthCookieName] != null)
+                {
+                    ctx.Response.Cookies.Add(new HttpCookie(AuthCookieName, string.Empty)
+                    {
+                        Expires = DateTime.UtcNow.AddDays(-1),
+                        HttpOnly = true
+                    });
+                }
             }
         }
 
@@ -285,18 +296,23 @@ namespace Webforms_Assignment1.BLL
                 return;
             }
 
-            try
+            // Issue a fresh anti-fixation token bound to both Session and an HttpOnly cookie
+            // (avoids SessionIDManager.SaveSessionID mid-request which desyncs InProc SessionState).
+            string token = Guid.NewGuid().ToString("N");
+            ctx.Session[KeyAuthToken] = token;
+            ctx.Items[ContextTokenIssuedKey] = true;
+
+            var cookie = new HttpCookie(AuthCookieName, token)
             {
-                var manager = new SessionIDManager();
-                string newId = manager.CreateSessionID(ctx);
-                bool redirected;
-                bool isAdded;
-                manager.SaveSessionID(ctx, newId, out redirected, out isAdded);
-            }
-            catch (HttpException)
+                HttpOnly = true,
+                Path = "/",
+                SameSite = SameSiteMode.Lax
+            };
+            if (ctx.Request != null && ctx.Request.IsSecureConnection)
             {
-                // Headers may already be sent in some lifecycle edge cases; ignore safely.
+                cookie.Secure = true;
             }
+            ctx.Response.Cookies.Set(cookie);
         }
 
         public static void RequireAuth()
