@@ -37,31 +37,33 @@ namespace Webforms_Assignment1
 
         private void ConfigureRoleModules()
         {
-            pnlModTeller.Visible = AuthSession.HasPermission("TXN.DEPOSIT.INITIATE")
-                || AuthSession.HasPermission("TXN.WITHDRAW.INITIATE")
-                || AuthSession.HasPermission("TXN.TRANSFER.INITIATE")
-                || AuthSession.HasPermission("TXN.READ_BRANCH")
-                || AuthSession.HasPermission("TXN.READ_ALL");
+            bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
 
-            pnlModAccounts.Visible = AuthSession.HasPermission("ACCOUNT.READ_BRANCH")
-                || AuthSession.HasPermission("ACCOUNT.READ")
-                || AuthSession.HasPermission("REPORT.BRANCH.READ");
-
-            pnlModApprovals.Visible = AuthSession.HasPermission("TXN.APPROVE")
-                || AuthSession.HasPermission("TXN.REJECT");
-
+            pnlModCustomerPortal.Visible = isCustomer;
+            pnlModTeller.Visible = !isCustomer && (AuthSession.HasPermission("TXN.READ_BRANCH") || AuthSession.HasPermission("TXN.READ_ALL"));
+            pnlModAccounts.Visible = !isCustomer && (AuthSession.HasPermission("ACCOUNT.READ_BRANCH") || AuthSession.HasPermission("REPORT.BRANCH.READ"));
+            pnlModApprovals.Visible = AuthSession.HasPermission("TXN.APPROVE") || AuthSession.HasPermission("TXN.REJECT");
             pnlModAudit.Visible = AuthSession.HasPermission("AUDIT.READ");
-
             pnlModUsers.Visible = AuthSession.HasPermission("USER.CREATE")
                 || AuthSession.HasPermission("ROLE.ASSIGN")
                 || AuthSession.HasPermission("USER.DISABLE");
+
+            lnkRecentTxnsViewAll.NavigateUrl = isCustomer ? "~/CustomerPortal.aspx" : "~/TellerConsole.aspx";
         }
 
         private void LoadKpis()
         {
             try
             {
-                if (AuthSession.HasPermission("REPORT.BRANCH.READ"))
+                bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
+                if (isCustomer)
+                {
+                    List<BranchAccountInfo> accounts = _ledgerBLL.GetCustomerAccounts();
+                    lblMyAccountsCount.Text = accounts.Count.ToString();
+                    lblMyTotalBalance.Text = accounts.Sum(a => a.AvailableBalance).ToString("N2");
+                    pnlKpiPersonal.Visible = true;
+                }
+                else if (AuthSession.HasPermission("REPORT.BRANCH.READ"))
                 {
                     ReconciliationRow report = _ledgerBLL.GetReconciliationReport();
                     lblTotalCredits.Text = report.TotalCredits.ToString("N2");
@@ -71,13 +73,6 @@ namespace Webforms_Assignment1
                     lblActiveAccounts.Text = report.ActiveAccountCount.ToString();
                     lblBalanceState.Text = report.IsBalanced ? "Balanced (0.00)" : "Imbalance: " + report.NetImbalance.ToString("N2");
                     pnlKpiBranch.Visible = true;
-                }
-                else if (AuthSession.HasPermission("ACCOUNT.READ") || AuthSession.HasPermission("ACCOUNT.READ_BRANCH"))
-                {
-                    List<BranchAccountInfo> accounts = _ledgerBLL.GetAccountsByBranch();
-                    lblMyAccountsCount.Text = accounts.Count.ToString();
-                    lblMyTotalBalance.Text = accounts.Sum(a => a.AvailableBalance).ToString("N2");
-                    pnlKpiPersonal.Visible = true;
                 }
             }
             catch (Exception)
@@ -91,26 +86,16 @@ namespace Webforms_Assignment1
         {
             try
             {
-                if (AuthSession.HasPermission("TXN.READ_BRANCH")
-                    || AuthSession.HasPermission("TXN.READ_ALL")
-                    || AuthSession.HasPermission("ACCOUNT.READ"))
+                bool isCustomer = string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase);
+                if (isCustomer)
+                {
+                    DataTable dt = _ledgerBLL.GetCustomerTransactions();
+                    BindTop10Txns(dt);
+                }
+                else if (AuthSession.HasPermission("TXN.READ_BRANCH") || AuthSession.HasPermission("TXN.READ_ALL"))
                 {
                     DataTable dt = _ledgerBLL.GetLedgerTransactions(new LedgerTransactionFilter());
-                    if (dt.Rows.Count > 10)
-                    {
-                        DataTable top10 = dt.Clone();
-                        for (int i = 0; i < 10; i++)
-                        {
-                            top10.ImportRow(dt.Rows[i]);
-                        }
-                        gvRecentTxns.DataSource = top10;
-                    }
-                    else
-                    {
-                        gvRecentTxns.DataSource = dt;
-                    }
-                    gvRecentTxns.DataBind();
-                    pnlRecentTxns.Visible = true;
+                    BindTop10Txns(dt);
                 }
             }
             catch (Exception)
@@ -130,6 +115,25 @@ namespace Webforms_Assignment1
                 gvRecentSecurity.DataSource = new List<AuditEventRecord>();
                 gvRecentSecurity.DataBind();
             }
+        }
+
+        private void BindTop10Txns(DataTable dt)
+        {
+            if (dt.Rows.Count > 10)
+            {
+                DataTable top10 = dt.Clone();
+                for (int i = 0; i < 10; i++)
+                {
+                    top10.ImportRow(dt.Rows[i]);
+                }
+                gvRecentTxns.DataSource = top10;
+            }
+            else
+            {
+                gvRecentTxns.DataSource = dt;
+            }
+            gvRecentTxns.DataBind();
+            pnlRecentTxns.Visible = true;
         }
     }
 }
