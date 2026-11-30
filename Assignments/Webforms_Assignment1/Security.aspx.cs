@@ -42,6 +42,7 @@ namespace Webforms_Assignment1
                         state.RemainingRecoveryCodes));
                 lnkEnrollMfa.Visible = false;
                 btnRegenerateCodes.Visible = true;
+                btnDisableMfa.Visible = true;
             }
             else
             {
@@ -50,6 +51,7 @@ namespace Webforms_Assignment1
                 lblMfaDetails.Text = "Two-factor authentication is not yet enabled on your account. Enroll now for stronger protection.";
                 lnkEnrollMfa.Visible = true;
                 btnRegenerateCodes.Visible = false;
+                btnDisableMfa.Visible = false;
             }
         }
 
@@ -88,6 +90,39 @@ namespace Webforms_Assignment1
                 null,
                 AuthSession.GetClientIp(),
                 null);
+
+            LoadSecurityState();
+            LoadSecurityEvents();
+        }
+
+        protected void btnDisableMfa_Click(object sender, EventArgs e)
+        {
+            int userId = AuthSession.CurrentUserId.Value;
+            AuthResult result = _mfaService.DisableMfa(userId, userId);
+
+            pnlNewRecoveryCodes.Visible = false;
+            pnlStatusMsg.Visible = true;
+
+            if (result.Success)
+            {
+                lblStatusMsg.Text = "Two-factor authentication has been disabled for your account.";
+                _authBll.LogAudit(
+                    userId,
+                    AuthSession.CurrentRole,
+                    AuthSession.CurrentBranchId,
+                    "MFA.DISABLED",
+                    "UserMfa",
+                    userId.ToString(),
+                    "Success",
+                    null,
+                    AuthSession.GetClientIp(),
+                    null);
+            }
+            else
+            {
+                lblStatusMsg.Text = HttpUtility.HtmlEncode(
+                    string.IsNullOrWhiteSpace(result.Message) ? "Unable to disable MFA." : result.Message);
+            }
 
             LoadSecurityState();
             LoadSecurityEvents();
