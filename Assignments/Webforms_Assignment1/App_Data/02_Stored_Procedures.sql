@@ -87,48 +87,7 @@ BEGIN
         INSERT INTO dbo.UserBranches (UserId, BranchId, IsPrimary) VALUES (@NewUserId, @BranchId, 1);
         INSERT INTO dbo.UserMfa (UserId, IsEnabled) VALUES (@NewUserId, 0);
 
-        IF @RoleName = 'Customer'
-        BEGIN
-            DECLARE @CleanPan VARCHAR(10) = NULLIF(UPPER(LTRIM(RTRIM(@PANNumber))), '');
-            DECLARE @CleanMobile VARCHAR(15) = NULLIF(LTRIM(RTRIM(@MobileNo)), '');
-            IF @CleanPan IS NULL
-                SET @CleanPan = CONCAT('CUS', RIGHT(CONCAT('0000000', @NewUserId), 7));
-            IF @CleanMobile IS NULL
-                SET @CleanMobile = '9000000000';
-
-            DECLARE @NewCustomerId INT;
-            IF COLUMNPROPERTY(OBJECT_ID('dbo.Customers'), 'CustomerId', 'IsIdentity') = 1
-            BEGIN
-                INSERT INTO dbo.Customers (FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId)
-                VALUES (LEFT(@FullName, 100), @CleanPan, @CleanMobile, 'Verified', GETDATE(), @BranchId, @NewUserId);
-                SET @NewCustomerId = SCOPE_IDENTITY();
-            END
-            ELSE
-            BEGIN
-                SET @NewCustomerId = (SELECT ISNULL(MAX(CustomerId), 100) + 1 FROM dbo.Customers);
-                INSERT INTO dbo.Customers (CustomerId, FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId)
-                VALUES (@NewCustomerId, LEFT(@FullName, 100), @CleanPan, @CleanMobile, 'Verified', GETDATE(), @BranchId, @NewUserId);
-            END
-
-            IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE CustomerId = @NewCustomerId)
-            BEGIN
-                DECLARE @NewAccNo VARCHAR(20) = CONCAT('SB-', RIGHT(CONCAT('0000', CAST(@NewCustomerId AS VARCHAR(10))), 4), '-2026');
-                WHILE EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountNumber = @NewAccNo)
-                    SET @NewAccNo = CONCAT('SB-', RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-2026');
-
-                IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
-                BEGIN
-                    INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
-                    VALUES (@NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
-                END
-                ELSE
-                BEGIN
-                    DECLARE @NextAccId INT = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
-                    INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
-                    VALUES (@NextAccId, @NewAccNo, @NewCustomerId, 'Savings', 5000.00, 50000.00, 'Active', @BranchId, 5000.0000);
-                END
-            END
-        END
+        -- Note: New Customer bank accounts are created via AccountOpeningRequests upon BranchManager approval.
 
         INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, BranchId, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
         VALUES (@ActorUserId, @RoleName, @BranchId,
@@ -2441,5 +2400,374 @@ BEGIN
 
     SET @StatusCode = 0;
     SET @StatusMessage = 'Transaction ' + @RefNo + ' has been safely voided from active ledger.';
+END;
+GO
+
+
+-- =========================================================================================
+-- CUSTOMER ACCOUNT OPENING REQUESTS (Bank Manager Approval Workflow)
+-- =========================================================================================
+
+CREATE OR ALTER PROCEDURE dbo.usp_SubmitAccountOpeningRequest
+    @UserId             INT,
+    @FullName           NVARCHAR(100),
+    @DateOfBirth        DATE,
+    @Gender             VARCHAR(20),
+    @Bio                NVARCHAR(255),
+    @AadhaarNumber      VARCHAR(12),
+    @PANNumber          VARCHAR(10),
+    @MobileNo           VARCHAR(15),
+    @Email              NVARCHAR(150) = NULL,
+    @ResidentialAddress NVARCHAR(300),
+    @AccountType        VARCHAR(20),
+    @BranchCode         VARCHAR(20) = 'DEL-01',
+    @InitialDeposit     DECIMAL(19,4) = 1000.0000,
+    @NewRequestId       INT OUTPUT,
+    @StatusCode         INT OUTPUT,
+    @StatusMessage      VARCHAR(255) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    SET @NewRequestId = NULL;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE UserId = @UserId AND IsActive = 1)
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Active user session not found.';
+        RETURN;
+    END
+
+    IF @AccountType NOT IN ('Savings', 'Current')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Account type must be Savings or Current.';
+        RETURN;
+    END
+
+    IF @Gender NOT IN ('Male', 'Female', 'Other')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Please select a valid gender.';
+        RETURN;
+    END
+
+    IF @InitialDeposit < 0 OR (@AccountType = 'Savings' AND @InitialDeposit < 1000.00) OR (@AccountType = 'Current' AND @InitialDeposit < 5000.00)
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = CASE WHEN @AccountType = 'Savings'
+            THEN 'Minimum initial deposit for Savings account is Rs. 1,000.00.'
+            ELSE 'Minimum initial deposit for Current account is Rs. 5,000.00.' END;
+        RETURN;
+    END
+
+    IF EXISTS (SELECT 1 FROM dbo.AccountOpeningRequests WHERE UserId = @UserId AND AccountType = @AccountType AND RequestStatus = 'Pending')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'You already have a pending ' + @AccountType + ' account opening request awaiting Bank Manager approval.';
+        RETURN;
+    END
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.AccountOpeningRequests (
+            UserId, FullName, DateOfBirth, Gender, Bio, AadhaarNumber, PANNumber,
+            MobileNo, Email, ResidentialAddress, AccountType, BranchCode, InitialDeposit, RequestStatus
+        )
+        VALUES (
+            @UserId, LTRIM(RTRIM(@FullName)), @DateOfBirth, @Gender, LTRIM(RTRIM(@Bio)),
+            LTRIM(RTRIM(@AadhaarNumber)), UPPER(LTRIM(RTRIM(@PANNumber))),
+            LTRIM(RTRIM(@MobileNo)), NULLIF(LTRIM(RTRIM(@Email)), ''), LTRIM(RTRIM(@ResidentialAddress)),
+            @AccountType, @BranchCode, @InitialDeposit, 'Pending'
+        );
+
+        SET @NewRequestId = SCOPE_IDENTITY();
+
+        INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
+        VALUES (@UserId, 'Customer', 'ACCOUNT.OPEN_REQUEST', 'AccountOpeningRequest', CAST(@NewRequestId AS VARCHAR(50)), 'Success',
+                CONCAT('{"accountType":"', @AccountType, '","branchCode":"', @BranchCode, '"}'));
+
+        COMMIT TRANSACTION;
+
+        SET @StatusCode = 0;
+        SET @StatusMessage = 'Account opening application #' + CAST(@NewRequestId AS VARCHAR(20)) + ' submitted! Awaiting Bank Manager approval.';
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        SET @StatusCode = 2;
+        SET @StatusMessage = 'Failed to submit application: ' + ERROR_MESSAGE();
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetMyAccountOpeningRequests
+    @UserId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        r.RequestId,
+        r.AccountType,
+        r.BranchCode,
+        r.InitialDeposit,
+        r.AadhaarNumber,
+        r.PANNumber,
+        r.MobileNo,
+        r.Email,
+        r.Bio,
+        r.RequestStatus,
+        r.ReviewReason,
+        a.AccountNumber AS CreatedAccountNumber,
+        r.CreatedAtUtc,
+        r.ReviewedAtUtc
+    FROM dbo.AccountOpeningRequests r
+    LEFT JOIN dbo.Accounts a ON r.CreatedAccountId = a.AccountId
+    WHERE r.UserId = @UserId
+    ORDER BY r.CreatedAtUtc DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetPendingAccountOpeningRequests
+    @ApproverUserId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ApproverRole VARCHAR(50);
+    SELECT @ApproverRole = r.RoleName
+    FROM dbo.Users u
+    INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+    WHERE u.UserId = @ApproverUserId AND u.IsActive = 1;
+
+    IF @ApproverRole NOT IN ('BranchManager', 'SecurityAdmin', 'SystemAdmin')
+    BEGIN
+        SELECT TOP 0
+            RequestId, UserId, FullName, DateOfBirth, Gender, Bio, AadhaarNumber, PANNumber,
+            MobileNo, Email, ResidentialAddress, AccountType, BranchCode, InitialDeposit, RequestStatus, CreatedAtUtc
+        FROM dbo.AccountOpeningRequests;
+        RETURN;
+    END
+
+    SELECT
+        r.RequestId,
+        r.UserId,
+        u.Username,
+        r.FullName,
+        r.DateOfBirth,
+        r.Gender,
+        r.Bio,
+        r.AadhaarNumber,
+        r.PANNumber,
+        r.MobileNo,
+        ISNULL(r.Email, '-') AS Email,
+        r.ResidentialAddress,
+        r.AccountType,
+        r.BranchCode,
+        r.InitialDeposit,
+        r.RequestStatus,
+        r.CreatedAtUtc
+    FROM dbo.AccountOpeningRequests r
+    INNER JOIN dbo.Users u ON r.UserId = u.UserId
+    WHERE r.RequestStatus = 'Pending'
+    ORDER BY r.CreatedAtUtc ASC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ApproveOrRejectAccountOpeningRequest
+    @RequestId        INT,
+    @ActorUserId      INT,
+    @Decision         VARCHAR(20),
+    @Reason           NVARCHAR(255) = NULL,
+    @NewAccountNumber VARCHAR(20) OUTPUT,
+    @StatusCode       INT OUTPUT,
+    @StatusMessage    VARCHAR(255) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    SET @NewAccountNumber = '';
+
+    IF @Decision NOT IN ('Approve', 'Reject')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Decision must be Approve or Reject.';
+        RETURN;
+    END
+
+    DECLARE @ActorRole VARCHAR(50);
+    SELECT @ActorRole = r.RoleName
+    FROM dbo.Users u
+    INNER JOIN dbo.Roles r ON u.PrimaryRoleId = r.RoleId
+    WHERE u.UserId = @ActorUserId AND u.IsActive = 1;
+
+    IF @ActorRole NOT IN ('BranchManager', 'SecurityAdmin', 'SystemAdmin')
+    BEGIN
+        SET @StatusCode = 1;
+        SET @StatusMessage = 'Authorization Denied: Only Branch Manager can approve or reject customer bank account opening requests.';
+        RETURN;
+    END
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @UserId INT, @FullName NVARCHAR(100), @Dob DATE, @Gender VARCHAR(20), @Bio NVARCHAR(255),
+                @Aadhaar VARCHAR(12), @PAN VARCHAR(10), @Mobile VARCHAR(15), @Email NVARCHAR(150),
+                @Address NVARCHAR(300), @AccType VARCHAR(20), @BranchCode VARCHAR(20),
+                @InitialDeposit DECIMAL(19,4), @CurrentStatus VARCHAR(20);
+
+        SELECT
+            @UserId = UserId, @FullName = FullName, @Dob = DateOfBirth, @Gender = Gender, @Bio = Bio,
+            @Aadhaar = AadhaarNumber, @PAN = PANNumber, @Mobile = MobileNo, @Email = Email,
+            @Address = ResidentialAddress, @AccType = AccountType, @BranchCode = BranchCode,
+            @InitialDeposit = InitialDeposit, @CurrentStatus = RequestStatus
+        FROM dbo.AccountOpeningRequests WITH (UPDLOCK, HOLDLOCK)
+        WHERE RequestId = @RequestId;
+
+        IF @CurrentStatus IS NULL
+        BEGIN
+            SET @StatusCode = 1;
+            SET @StatusMessage = 'Account opening request not found.';
+            ROLLBACK TRANSACTION;
+            RETURN;
+        END
+
+        IF @CurrentStatus <> 'Pending'
+        BEGIN
+            SET @StatusCode = 1;
+            SET @StatusMessage = 'This request has already been ' + @CurrentStatus + '.';
+            ROLLBACK TRANSACTION;
+            RETURN;
+        END
+
+        IF @Decision = 'Reject'
+        BEGIN
+            UPDATE dbo.AccountOpeningRequests
+            SET RequestStatus = 'Rejected',
+                ReviewedByUserId = @ActorUserId,
+                ReviewReason = @Reason,
+                ReviewedAtUtc = SYSUTCDATETIME()
+            WHERE RequestId = @RequestId;
+
+            INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
+            VALUES (@ActorUserId, @ActorRole, 'ACCOUNT.OPEN_REJECTED', 'AccountOpeningRequest', CAST(@RequestId AS VARCHAR(50)), 'Success',
+                    CONCAT('{"reason":"', ISNULL(@Reason, ''), '"}'));
+
+            COMMIT TRANSACTION;
+            SET @StatusCode = 0;
+            SET @StatusMessage = 'Account opening request #' + CAST(@RequestId AS VARCHAR(20)) + ' rejected.';
+            RETURN;
+        END
+
+        -- Approve: Create/update Customer KYC record and create Account
+        DECLARE @BranchId INT = (SELECT TOP 1 BranchId FROM dbo.Branches WHERE BranchCode = @BranchCode);
+        IF @BranchId IS NULL SET @BranchId = (SELECT TOP 1 BranchId FROM dbo.Branches ORDER BY BranchId);
+
+        DECLARE @CustomerId INT = (SELECT TOP 1 CustomerId FROM dbo.Customers WHERE UserId = @UserId);
+        IF @CustomerId IS NULL
+            SET @CustomerId = (SELECT TOP 1 CustomerId FROM dbo.Customers WHERE PANNumber = @PAN);
+
+        IF @CustomerId IS NULL
+        BEGIN
+            IF COLUMNPROPERTY(OBJECT_ID('dbo.Customers'), 'CustomerId', 'IsIdentity') = 1
+            BEGIN
+                INSERT INTO dbo.Customers (FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId, AadhaarNumber, DateOfBirth, Gender, Bio, Email, ResidentialAddress)
+                VALUES (@FullName, @PAN, @Mobile, 'Verified', GETDATE(), @BranchId, @UserId, @Aadhaar, @Dob, @Gender, @Bio, @Email, @Address);
+                SET @CustomerId = SCOPE_IDENTITY();
+            END
+            ELSE
+            BEGIN
+                SET @CustomerId = (SELECT ISNULL(MAX(CustomerId), 100) + 1 FROM dbo.Customers);
+                INSERT INTO dbo.Customers (CustomerId, FullName, PANNumber, MobileNo, KYCStatus, CreatedAt, BranchId, UserId, AadhaarNumber, DateOfBirth, Gender, Bio, Email, ResidentialAddress)
+                VALUES (@CustomerId, @FullName, @PAN, @Mobile, 'Verified', GETDATE(), @BranchId, @UserId, @Aadhaar, @Dob, @Gender, @Bio, @Email, @Address);
+            END
+        END
+        ELSE
+        BEGIN
+            UPDATE dbo.Customers
+            SET UserId = @UserId,
+                FullName = @FullName,
+                MobileNo = @Mobile,
+                KYCStatus = 'Verified',
+                AadhaarNumber = @Aadhaar,
+                DateOfBirth = @Dob,
+                Gender = @Gender,
+                Bio = @Bio,
+                Email = @Email,
+                ResidentialAddress = @Address
+            WHERE CustomerId = @CustomerId;
+        END
+
+        DECLARE @Prefix VARCHAR(3) = CASE WHEN @AccType = 'Savings' THEN 'SB-' ELSE 'CA-' END;
+        SET @NewAccountNumber = CONCAT(@Prefix, RIGHT(CONCAT('0000', CAST(@CustomerId AS VARCHAR(10))), 4), '-2026');
+        WHILE EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountNumber = @NewAccountNumber)
+            SET @NewAccountNumber = CONCAT(@Prefix, RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4), '-2026');
+
+        DECLARE @DailyLimit DECIMAL(18,2) = CASE WHEN @AccType = 'Savings' THEN 50000.00 ELSE 200000.00 END;
+        DECLARE @NewAccountId INT;
+
+        IF COLUMNPROPERTY(OBJECT_ID('dbo.Accounts'), 'AccountId', 'IsIdentity') = 1
+        BEGIN
+            INSERT INTO dbo.Accounts (AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+            VALUES (@NewAccountNumber, @CustomerId, @AccType, @InitialDeposit, @DailyLimit, 'Active', @BranchId, @InitialDeposit);
+            SET @NewAccountId = SCOPE_IDENTITY();
+        END
+        ELSE
+        BEGIN
+            SET @NewAccountId = (SELECT ISNULL(MAX(AccountId), 0) + 1 FROM dbo.Accounts);
+            INSERT INTO dbo.Accounts (AccountId, AccountNumber, CustomerId, AccountType, Balance, DailyWithdrawalLimit, AccountStatus, BranchId, AvailableBalance)
+            VALUES (@NewAccountId, @NewAccountNumber, @CustomerId, @AccType, @InitialDeposit, @DailyLimit, 'Active', @BranchId, @InitialDeposit);
+        END
+
+        -- Post initial deposit as balanced double-entry ledger if InitialDeposit > 0
+        IF @InitialDeposit > 0
+        BEGIN
+            DECLARE @GlAccountId INT = (SELECT TOP 1 AccountId FROM dbo.Accounts WHERE AccountNumber = 'GL-VAULT-DEL01');
+            IF @GlAccountId IS NOT NULL
+            BEGIN
+                DECLARE @RefNo VARCHAR(50) = CONCAT('VP-OPEN-', @RequestId, '-', RIGHT(CAST(ABS(CHECKSUM(NEWID())) AS VARCHAR(10)), 4));
+                INSERT INTO dbo.TransactionHeaders (
+                    ReferenceNo, IdempotencyKey, BranchId, SourceAccountId, TargetAccountId,
+                    TxnType, Amount, Currency, TransactionStatus, ApprovalStatus, RiskStatus,
+                    InitiatedByUserId, ApprovedByUserId, Remarks, CreatedAtUtc, CompletedAtUtc
+                )
+                VALUES (
+                    @RefNo, CONCAT('OPEN-REQ-', @RequestId), @BranchId, @NewAccountId, NULL,
+                    'Deposit', @InitialDeposit, 'INR', 'Completed', 'Approved', 'Normal',
+                    @ActorUserId, @ActorUserId, 'Initial opening deposit approved by Bank Manager', SYSUTCDATETIME(), SYSUTCDATETIME()
+                );
+
+                DECLARE @TxnHdrId BIGINT = SCOPE_IDENTITY();
+                INSERT INTO dbo.LedgerEntries (TransactionId, AccountId, DebitAmount, CreditAmount, EntrySequence)
+                VALUES (@TxnHdrId, @GlAccountId, @InitialDeposit, 0.0000, 1),
+                       (@TxnHdrId, @NewAccountId, 0.0000, @InitialDeposit, 2);
+            END
+        END
+
+        UPDATE dbo.AccountOpeningRequests
+        SET RequestStatus = 'Approved',
+            ReviewedByUserId = @ActorUserId,
+            ReviewReason = ISNULL(@Reason, 'Approved by Bank Manager'),
+            CreatedAccountId = @NewAccountId,
+            ReviewedAtUtc = SYSUTCDATETIME()
+        WHERE RequestId = @RequestId;
+
+        INSERT INTO dbo.AuditEvents (ActorUserId, ActorRoleSnapshot, BranchId, ActionCode, EntityType, EntityId, Outcome, DetailsJson)
+        VALUES (@ActorUserId, @ActorRole, @BranchId, 'ACCOUNT.OPEN_APPROVED', 'Account', @NewAccountNumber, 'Success',
+                CONCAT('{"requestId":', @RequestId, ',"customerId":', @CustomerId, ',"accountType":"', @AccType, '"}'));
+
+        COMMIT TRANSACTION;
+
+        SET @StatusCode = 0;
+        SET @StatusMessage = 'Account ' + @NewAccountNumber + ' approved and activated for ' + @FullName + '.';
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        SET @StatusCode = 2;
+        SET @StatusMessage = 'Approval error: ' + ERROR_MESSAGE();
+    END CATCH
 END;
 GO
