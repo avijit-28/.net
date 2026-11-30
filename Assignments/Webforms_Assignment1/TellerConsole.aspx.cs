@@ -45,12 +45,8 @@ namespace Webforms_Assignment1
 
         private bool HasAnyTellerAccess()
         {
-            return AuthSession.HasPermission("TXN.DEPOSIT.INITIATE")
-                || AuthSession.HasPermission("TXN.WITHDRAW.INITIATE")
-                || AuthSession.HasPermission("TXN.TRANSFER.INITIATE")
-                || AuthSession.HasPermission("TXN.READ_BRANCH")
-                || AuthSession.HasPermission("TXN.READ_ALL")
-                || AuthSession.HasPermission("ACCOUNT.READ");
+            return AuthSession.HasPermission("TXN.READ_BRANCH")
+                || AuthSession.HasPermission("TXN.READ_ALL");
         }
 
         private void ConfigureInitiationPermissions()
