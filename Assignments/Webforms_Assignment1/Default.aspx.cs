@@ -54,7 +54,7 @@ namespace Webforms_Assignment1
                 return;
             }
 
-            if (string.Equals(AuthSession.CurrentRole, "Customer", StringComparison.OrdinalIgnoreCase) &&
+            if (AuthSession.IsCustomer &&
                 (targetUrl.StartsWith("~/TellerConsole.aspx", StringComparison.OrdinalIgnoreCase) ||
                  targetUrl.StartsWith("~/Accounts.aspx", StringComparison.OrdinalIgnoreCase)))
             {
