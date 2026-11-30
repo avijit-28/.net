@@ -132,6 +132,15 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
+                    <asp:Panel ID="pnlModCustomerPortal" runat="server" Visible="false" CssClass="col-sm-6 col-lg-4">
+                        <a href="CustomerPortal.aspx" class="btn btn-outline-primary w-100 text-start p-3 h-100 d-flex align-items-center gap-3">
+                            <i class="bi bi-wallet2 fs-3"></i>
+                            <div>
+                                <div class="fw-bold">Self-Service Portal</div>
+                                <small class="text-muted">My accounts, balances &amp; fund transfers</small>
+                            </div>
+                        </a>
+                    </asp:Panel>
                     <asp:Panel ID="pnlModTeller" runat="server" Visible="false" CssClass="col-sm-6 col-lg-4">
                         <a href="TellerConsole.aspx" class="btn btn-outline-primary w-100 text-start p-3 h-100 d-flex align-items-center gap-3">
                             <i class="bi bi-cash-coin fs-3"></i>
@@ -196,7 +205,7 @@
                 <div class="card border-0 shadow-sm rounded-3 h-100">
                     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                         <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-arrow-left-right me-2 text-primary"></i>Recent Ledger Activity</h6>
-                        <a href="TellerConsole.aspx" class="btn btn-sm btn-link text-decoration-none">View All</a>
+                        <asp:HyperLink ID="lnkRecentTxnsViewAll" runat="server" NavigateUrl="~/TellerConsole.aspx" CssClass="btn btn-sm btn-link text-decoration-none">View All</asp:HyperLink>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
